@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NexGen – Online Examination Platform{% endblock %}</title>
+
+    <!-- Meta SEO & CSRF -->
+    <meta name="description" content="NexGen – Online Examination Platform for college departments, faculty paper governance, and student assessments.">
+    <meta name="theme-color" content="#1B4332">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <!-- SVG Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+
+    <!-- Anti-flicker Theme Script: executes synchronously before DOM render -->
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('nexgen_theme') || localStorage.getItem('nexexam_theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- FontAwesome 6 Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- NexGen Design System CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% set is_exam_focus = (request.endpoint == 'exams.take_exam') %}
+    {% set is_dashboard_view = current_user and (not is_exam_focus) and request.endpoint not in ['index', 'auth.login', 'auth.register'] and not error_title %}
+
+    <!-- Reusable Brand Lockup Macro -->
+    {% macro nexgen_brand(show_sub=false) %}
+        <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="64" height="64" rx="12" fill="#1B4332"/>
+                <path d="M18 16H38L46 24V48C46 49.1046 45.1046 50 44 50H18C16.8954 50 16 49.1046 16 48V18C16 16.8954 16.8954 16 18 16Z" fill="#FAF8F4"/>
+                <path d="M38 16V24H46" fill="#D8D2C5"/>
+                <path d="M23 36L28.5 41.5L40 29" stroke="#1B4332" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="22" y="23" width="11" height="3" rx="1.5" fill="#8C6D46"/>
+            </svg>
+        </span>
+        <span class="brand-wordmark">
+            <span class="brand-title">Nex<span>Gen</span></span>
+            {% if show_sub %}
+                <span class="brand-sub">Examination Platform</span>
+            {% endif %}
+        </span>
+    {% endmacro %}
+
+    <!-- Flash Notifications Container -->
+    <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <span><i class="fa-solid fa-circle-info"></i> {{ message }}</span>
+                        <button class="alert-close" onclick="this.parentElement.remove()" aria-label="Close alert">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    {% if is_dashboard_view %}
+    <!-- ===============================================================
+         AUTHENTICATED DASHBOARD SHELL (SIDEBAR + UTILITY TOPBAR)
+         =============================================================== -->
+    <div class="dashboard-shell">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- Left Navigation Sidebar -->
+        <aside class="sidebar" id="app-sidebar">
+            <div class="sidebar-header">
+                <a href="{{ url_for('index') }}" class="brand-logo">
+                    {{ nexgen_brand(show_sub=true) }}
+                </a>
+                <button class="sidebar-close-btn" id="sidebar-close-btn" aria-label="Close sidebar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Logged-in User Identity -->
+            <div class="sidebar-role-banner">
+                <div class="sidebar-avatar">
+                    {{ (current_user.full_name or current_user.username or 'U')[:1]|upper }}
+                </div>
+                <div style="min-width: 0;">
+                    <div class="sidebar-user-name">{{ current_user.full_name }}</div>
+                    <div class="sidebar-user-role">
+                        {% if current_user.role == 'admin' %}Administrator
+                        {% elif current_user.role == 'teacher' %}Faculty / Teacher
+                        {% else %}Student Candidate{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Role-Specific Navigation Links -->
+            <nav class="sidebar-nav" aria-label="Dashboard Navigation">
+                {% if current_user.role == 'admin' %}
+                    <div class="sidebar-section-label">Administration</div>
+                    <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                        <i class="fa-solid fa-gauge-high"></i>
+                        <span>Dashboard Overview</span>
+                    </a>
+                    <a href="{{ url_for('admin.review_papers') }}" class="sidebar-link {% if request.endpoint in ['admin.review_papers', 'admin.review_paper_detail'] %}active{% endif %}">
+                        <i class="fa-solid fa-stamp"></i>
+                        <span>Paper Reviews</span>
+                    </a>
+                    <a href="{{ url_for('admin.datesheet') }}" class="sidebar-link {% if request.endpoint == 'admin.datesheet' %}active{% endif %}">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <span>Exam Date Sheet</span>
+                    </a>
+                    <a href="{{ url_for('admin.results_overview') }}" class="sidebar-link {% if request.endpoint == 'admin.results_overview' %}active{% endif %}">
+                        <i class="fa-solid fa-chart-column"></i>
+                        <span>Results &amp; Analytics</span>
+                    </a>
+                    <a href="{{ url_for('admin.manage_users') }}" class="sidebar-link {% if request.endpoint == 'admin.manage_users' %}active{% endif %}">
+                        <i class="fa-solid fa-users-gear"></i>
+                        <span>Manage Users</span>
+                    </a>
+                {% elif current_user.role == 'teacher' %}
+                    <div class="sidebar-section-label">Faculty Workspace</div>
+                    <a href="{{ url_for('teacher.dashboard') }}" class="sidebar-link {% if request.endpoint == 'teacher.dashboard' %}active{% endif %}">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                        <span>Teacher Console</span>
+                    </a>
+                    <a href="{{ url_for('teacher.create_paper') }}" class="sidebar-link {% if request.endpoint == 'teacher.create_paper' %}active{% endif %}">
+                        <i class="fa-solid fa-file-circle-plus"></i>
+                        <span>Create Question Paper</span>
+                    </a>
+                    <a href="{{ url_for('teacher.student_results') }}" class="sidebar-link {% if request.endpoint == 'teacher.student_results' %}active{% endif %}">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>Student Results</span>
+                    </a>
+                {% else %}
+                    <div class="sidebar-section-label">Candidate Portal</div>
+                    <a href="{{ url_for('student.dashboard') }}" class="sidebar-link {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        <span>Student Dashboard</span>
+                    </a>
+                    <a href="{{ url_for('student.datesheet') }}" class="sidebar-link {% if request.endpoint == 'student.datesheet' %}active{% endif %}">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <span>Official Date Sheet</span>
+                    </a>
+                    <a href="{{ url_for('student.dashboard') }}#available" class="sidebar-link">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span>Examinations</span>
+                    </a>
+                    <a href="{{ url_for('student.dashboard') }}#history" class="sidebar-link">
+                        <i class="fa-solid fa-square-poll-vertical"></i>
+                        <span>Results &amp; History</span>
+                    </a>
+                {% endif %}
+
+                <div class="sidebar-section-label" style="margin-top: 0.75rem;">Account</div>
+                <a href="{{ url_for('student.profile') }}" class="sidebar-link {% if request.endpoint == 'student.profile' %}active{% endif %}">
+                    <i class="fa-solid fa-user-gear"></i>
+                    <span>Profile & Security</span>
+                </a>
+                <a href="{{ url_for('index') }}" class="sidebar-link">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Platform Home</span>
+                </a>
+            </nav>
+
+            <!-- Sidebar Bottom -->
+            <div class="sidebar-footer">
+                <a href="{{ url_for('auth.logout') }}" class="sidebar-link" style="color: var(--danger);">
+                    <i class="fa-solid fa-arrow-right-from-bracket" style="color: var(--danger);"></i>
+                    <span>Sign Out</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Dashboard Main Workspace -->
+        <div class="dashboard-main">
+            <header class="dashboard-topbar">
+                <div class="topbar-left">
+                    <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Open navigation menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="topbar-breadcrumb">
+                        {% block page_header %}NexGen – Online Examination Platform{% endblock %}
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light / Dark Theme" title="Switch Theme">
+                        <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
+                    </button>
+                    <a href="{{ url_for('student.profile') }}" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-user"></i> {{ current_user.username }}
+                    </a>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="dashboard-footer">
+                <span>&copy; 2026 NexGen – Online Examination Platform.</span>
+                <span>{{ college_name }}</span>
+            </footer>
+        </div>
+    </div>
+
+    {% elif is_exam_focus %}
+    <!-- ===============================================================
+         DISTRACTION-FREE LIVE EXAMINATION SHELL
+         =============================================================== -->
+    {{ self.content() }}
+
+    {% else %}
+    <!-- ===============================================================
+         PUBLIC & AUTHENTICATION LAYOUT (TOP NAVBAR + FOOTER)
+         =============================================================== -->
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <a href="{{ url_for('index') }}" class="brand-logo">
+                {{ nexgen_brand(show_sub=true) }}
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}#features" class="nav-link">Features</a></li>
+                <li><a href="{{ url_for('index') }}#how-it-works" class="nav-link">Workflow</a></li>
+                <li><a href="{{ url_for('index') }}#roles" class="nav-link">Portals</a></li>
+                <li><a href="{{ url_for('index') }}#about" class="nav-link">About</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light / Dark Theme" title="Switch Theme">
+                    <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
+                </button>
+
+                {% if current_user %}
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary btn-sm">
+                            <i class="fa-solid fa-shield-halved"></i> Admin Console
+                        </a>
+                    {% elif current_user.role == 'teacher' %}
+                        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-primary btn-sm">
+                            <i class="fa-solid fa-chalkboard-user"></i> Teacher Console
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary btn-sm">
+                            <i class="fa-solid fa-user-graduate"></i> Student Portal
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+                    </a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-user-plus"></i> Register
+                    </a>
+                {% endif %}
+                <button class="menu-toggle" id="mobile-menu-toggle" aria-label="Toggle navigation">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main style="flex: 1; display: flex; flex-direction: column;">
+        {% if error_title %}
+            <div class="container" style="padding: 4.5rem 1.25rem; max-width: 600px; text-align: center;">
+                <div class="theme-card">
+                    <div class="stat-icon" style="width: 52px; height: 52px; font-size: 1.35rem; margin: 0 auto 1.1rem; background: var(--warning-bg); color: var(--warning);">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h2 style="margin-bottom: 0.65rem;">{{ error_title }}</h2>
+                    <p style="margin-bottom: 1.6rem;">{{ error_msg }}</p>
+                    <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 0.75rem;">
+                        {% if current_user %}
+                            {% if current_user.role == 'admin' %}
+                                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary">
+                                    <i class="fa-solid fa-gauge-high"></i> Admin Console
+                                </a>
+                            {% elif current_user.role == 'teacher' %}
+                                <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-primary">
+                                    <i class="fa-solid fa-chalkboard-user"></i> Teacher Console
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary">
+                                    <i class="fa-solid fa-graduation-cap"></i> Student Portal
+                                </a>
+                            {% endif %}
+                        {% endif %}
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                            <i class="fa-solid fa-house"></i> Return to Home
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            {{ self.content() }}
+        {% endif %}
+    </main>
+
+    <footer class="footer" id="about">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <a href="{{ url_for('index') }}" class="brand-logo" style="margin-bottom: 0.5rem;">
+                        {{ nexgen_brand(show_sub=false) }}
+                    </a>
+                    <p class="footer-desc">
+                        NexGen – Online Examination Platform built for structured college examinations, faculty paper governance, and automated evaluation.
+                    </p>
+                    <div class="system-status-indicator">
+                        <span class="status-dot" id="system-status-dot"></span>
+                        <span id="system-status-text">All Systems Operational</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="footer-heading">Portals &amp; Roles</h4>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('auth.login') }}">Administrator Console</a></li>
+                        <li><a href="{{ url_for('auth.login') }}">Teacher / Faculty Portal</a></li>
+                        <li><a href="{{ url_for('auth.login') }}">Student Examination Portal</a></li>
+                        <li><a href="{{ url_for('auth.register') }}">Student Registration</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="footer-heading">Academic Workflow</h4>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('index') }}#how-it-works">Question Paper Drafting</a></li>
+                        <li><a href="{{ url_for('index') }}#how-it-works">Admin Paper Review</a></li>
+                        <li><a href="{{ url_for('index') }}#how-it-works">Date Sheet Release</a></li>
+                        <li><a href="{{ url_for('index') }}#how-it-works">Automated Evaluation</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="footer-heading">Technology</h4>
+                    <ul class="footer-links">
+                        <li><a href="#about">Python 3 &amp; Flask</a></li>
+                        <li><a href="#about">MySQL Relational Database</a></li>
+                        <li><a href="#about">HTML5 &amp; Semantic CSS3</a></li>
+                        <li><a href="#about">Vanilla JavaScript</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2026 NexGen – Online Examination Platform. {{ college_name }}.</p>
+                <p>Built for academic integrity and reliable assessment.</p>
+            </div>
+        </div>
+    </footer>
+    {% endif %}
+
+    <!-- Client Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

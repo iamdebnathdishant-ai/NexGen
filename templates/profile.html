@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Account Profile &amp; Security{% endblock %}
+
+{% block content %}
+<div style="max-width: 960px; margin: 0 auto;">
+    <!-- Profile Header -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+                <h1 style="font-size: 1.85rem;">Account Profile &amp; Security</h1>
+                <span class="badge-pill badge-primary" style="text-transform: uppercase;">
+                    <i class="fa-solid fa-user-shield"></i> {{ user.role|default(session.get('role', 'student')) }}
+                </span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.925rem;">
+                Manage your personal details, credentials, and authentication password
+            </p>
+        </div>
+        <div>
+            {% set active_role = session.get('role') %}
+            {% if active_role == 'admin' %}
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Admin Console
+                </a>
+            {% elif active_role == 'teacher' %}
+                <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Teacher Console
+                </a>
+            {% else %}
+                <a href="{{ url_for('student.dashboard') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Student Portal
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Dual Column Grid -->
+    <div class="two-col-grid">
+        <!-- Left Column: Personal Information -->
+        <div class="theme-card">
+            <div style="display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--navbar-border);">
+                <div class="stat-icon" style="width: 42px; height: 42px; font-size: 1.1rem;">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div>
+                    <h3 style="font-size: 1.15rem;">Personal Information</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary);">Update your profile identity</p>
+                </div>
+            </div>
+
+            <form action="{{ url_for('student.profile') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="update_info">
+
+                <div style="margin-bottom: 1.15rem;">
+                    <label class="form-label">Username (System Identifier)</label>
+                    <input type="text" value="{{ user.username|default(session.get('username')) }}" readonly class="form-input" style="opacity: 0.72; cursor: not-allowed; background: var(--bg-secondary);">
+                    <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">
+                        Usernames are fixed and cannot be changed.
+                    </span>
+                </div>
+
+                <div style="margin-bottom: 1.15rem;">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="full_name" required value="{{ user.full_name|default(session.get('full_name')) }}" class="form-input">
+                </div>
+
+                <div style="margin-bottom: 1.35rem;">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" required value="{{ user.email|default(session.get('email')) }}" class="form-input">
+                </div>
+
+                <div style="margin-bottom: 1.5rem; background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 0.85rem 1rem; font-size: 0.825rem; color: var(--text-secondary);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+                        <span>Account Role:</span>
+                        <strong style="color: var(--primary); text-transform: uppercase;">{{ user.role|default(session.get('role')) }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Member Since:</span>
+                        <span>{{ user.created_at.strftime('%b %d, %Y') if user and user.created_at else 'Recent' }}</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Personal Details
+                </button>
+            </form>
+        </div>
+
+        <!-- Right Column: Change Password -->
+        <div class="theme-card">
+            <div style="display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--navbar-border);">
+                <div class="stat-icon" style="width: 42px; height: 42px; font-size: 1.1rem; background: var(--accent-soft); color: var(--accent);">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <div>
+                    <h3 style="font-size: 1.15rem;">Security &amp; Password</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary);">Update your authentication credentials</p>
+                </div>
+            </div>
+
+            <form action="{{ url_for('student.profile') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="change_password">
+
+                <div style="margin-bottom: 1.15rem;">
+                    <label class="form-label">Current Password</label>
+                    <input type="password" name="current_password" required placeholder="Enter current password" class="form-input">
+                </div>
+
+                <div style="margin-bottom: 1.15rem;">
+                    <label class="form-label">New Password</label>
+                    <input type="password" name="new_password" required placeholder="Minimum 6 characters" class="form-input">
+                </div>
+
+                <div style="margin-bottom: 1.6rem;">
+                    <label class="form-label">Confirm New Password</label>
+                    <input type="password" name="confirm_password" required placeholder="Re-enter new password" class="form-input">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fa-solid fa-lock"></i> Update Password
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

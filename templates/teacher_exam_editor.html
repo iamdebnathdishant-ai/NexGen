@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+
+{% block title %}Question Paper Builder | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Question Paper Builder{% endblock %}
+
+{% block content %}
+<div style="max-width: 1040px; margin: 0 auto;">
+    <!-- Navigation back & Paper Header -->
+    <div style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+        </a>
+        <div style="display: flex; gap: 0.75rem; align-items: center;">
+            {% if paper.status == 'draft' %}
+                <span class="badge-pill badge-neutral">Draft Status</span>
+            {% elif paper.status == 'pending' %}
+                <span class="badge-pill badge-warning"><i class="fa-solid fa-lock"></i> Locked for Admin Review</span>
+            {% elif paper.status == 'approved' %}
+                <span class="badge-pill badge-success"><i class="fa-solid fa-circle-check"></i> Approved</span>
+            {% elif paper.status == 'rejected' %}
+                <span class="badge-pill badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> Revision Requested</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Paper Overview Banner -->
+    <div class="theme-card" style="margin-bottom: 1.75rem;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem;">
+            <div>
+                <span class="badge-pill badge-primary" style="margin-bottom: 0.5rem;">
+                    {{ paper.subject_code }} &bull; {{ paper.subject_name }}
+                </span>
+                <h2 style="font-size: 1.6rem; margin-bottom: 0.35rem;">{{ paper.exam_title }}</h2>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; max-width: 650px;">
+                    {{ paper.instructions }}
+                </p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 1.25rem; background: var(--bg-primary); border: 1px solid var(--card-border); padding: 0.85rem 1.25rem; border-radius: var(--radius-sm); text-align: center;">
+                <div>
+                    <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Duration</div>
+                    <div class="mono" style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">{{ paper.duration_minutes }}m</div>
+                </div>
+                <div style="border-left: 1px solid var(--navbar-border); padding-left: 1.25rem;">
+                    <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Questions</div>
+                    <div class="mono" style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">{{ questions|length }}</div>
+                </div>
+                <div style="border-left: 1px solid var(--navbar-border); padding-left: 1.25rem;">
+                    <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Total Marks</div>
+                    <div class="mono" style="font-size: 1.25rem; font-weight: 700; color: var(--accent);">{{ paper.total_marks }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lock Warning Notice -->
+        {% if is_locked %}
+            <div style="margin-top: 1.25rem; padding: 0.85rem 1rem; background: var(--warning-bg); border-left: 3px solid var(--warning); border-radius: 4px; font-size: 0.85rem; color: var(--warning);">
+                <i class="fa-solid fa-lock" style="margin-right: 0.4rem;"></i>
+                <strong>Question Paper Locked:</strong> This paper is currently in review or approved by Admin. Modifying or deleting questions is disabled.
+            </div>
+        {% endif %}
+
+        <!-- Admin Feedback Notice (if rejected) -->
+        {% if paper.status == 'rejected' and paper.admin_feedback %}
+            <div style="margin-top: 1.25rem; padding: 1rem 1.25rem; background: var(--danger-bg); border-left: 3px solid var(--danger); border-radius: 4px; color: var(--danger);">
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; margin-bottom: 0.35rem;">
+                    <i class="fa-solid fa-circle-exclamation"></i> Administrator Feedback / Requested Corrections:
+                </div>
+                <div style="font-size: 0.9rem; line-height: 1.5;">
+                    {{ paper.admin_feedback }}
+                </div>
+                <div style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--text-secondary);">
+                    Please revise your questions below as requested, then click <strong>"Submit Question Paper for Approval"</strong> at the bottom.
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Edit Paper Metadata (Collapsible when unlocked) -->
+        {% if not is_locked %}
+            <details style="margin-top: 1.25rem; border-top: 1px solid var(--navbar-border); padding-top: 0.9rem;">
+                <summary style="cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--primary);">
+                    <i class="fa-solid fa-sliders"></i> Edit Paper Title, Subject, Duration or Instructions
+                </summary>
+                <form action="{{ url_for('teacher.edit_paper_info', exam_id=paper.exam_id) }}" method="POST" style="margin-top: 1rem;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="two-col-grid" style="margin-bottom: 0.9rem;">
+                        <div>
+                            <label class="form-label">Question Paper Title</label>
+                            <input type="text" name="exam_title" required value="{{ paper.exam_title }}" class="form-input">
+                        </div>
+                        <div>
+                            <label class="form-label">Subject / Course</label>
+                            <select name="subject_id" required class="form-input">
+                                {% for subj in subjects %}
+                                    <option value="{{ subj.subject_id }}" {% if subj.subject_id == paper.subject_id %}selected{% endif %}>
+                                        {{ subj.subject_code }} - {{ subj.subject_name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="split-duration-inst">
+                        <div>
+                            <label class="form-label">Duration (mins)</label>
+                            <input type="number" name="duration_minutes" required min="5" max="360" value="{{ paper.duration_minutes }}" class="form-input">
+                        </div>
+                        <div>
+                            <label class="form-label">Instructions</label>
+                            <input type="text" name="instructions" value="{{ paper.instructions }}" class="form-input">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Paper Details
+                    </button>
+                </form>
+            </details>
+        {% endif %}
+    </div>
+
+    <!-- Questions Bank for This Paper -->
+    <div style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1.2rem;">
+                <i class="fa-solid fa-list-check" style="color: var(--primary); margin-right: 0.4rem;"></i> Questions in This Paper ({{ questions|length }})
+            </h3>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                Sum of marks: <strong class="mono">{{ paper.total_marks }}</strong>
+            </span>
+        </div>
+
+        {% if questions %}
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for q in questions %}
+                <div class="theme-card" style="padding: 1.35rem 1.6rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 1rem; gap: 0.85rem;">
+                        <div style="display: flex; align-items: baseline; gap: 0.65rem;">
+                            <span class="mono" style="font-weight: 700; color: var(--primary); font-size: 1rem;">
+                                Q{{ loop.index }}.
+                            </span>
+                            <div style="font-size: 1rem; font-weight: 600; color: var(--text-main); line-height: 1.5;">
+                                {{ q.question_text }}
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
+                            <span class="badge-pill badge-neutral mono">
+                                {{ q.marks }} {% if q.marks == 1 %}Mark{% else %}Marks{% endif %}
+                            </span>
+                            {% if not is_locked %}
+                                <a href="{{ url_for('teacher.edit_question', exam_id=paper.exam_id, question_id=q.question_id) }}" class="btn btn-secondary btn-sm" title="Edit Question">
+                                    <i class="fa-solid fa-pen"></i>
+                                </a>
+                                <form action="{{ url_for('teacher.delete_question', exam_id=paper.exam_id, question_id=q.question_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this question?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-danger-outline btn-sm" title="Delete Question">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- 4 Options Grid -->
+                    <div class="two-col-grid" style="gap: 0.65rem;">
+                        {% set opt_labels = ['A', 'B', 'C', 'D'] %}
+                        {% for opt in q.options %}
+                        <div style="display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid {% if opt.is_correct %}var(--primary-border){% else %}var(--card-border){% endif %}; background: {% if opt.is_correct %}var(--success-bg){% else %}var(--bg-primary){% endif %};">
+                            <span style="width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: {% if opt.is_correct %}var(--success){% else %}var(--navbar-border){% endif %}; color: {% if opt.is_correct %}#FAF8F4{% else %}var(--text-secondary){% endif %};">
+                                {{ opt_labels[loop.index0] if loop.index0 < 4 else loop.index }}
+                            </span>
+                            <span style="font-size: 0.875rem; color: {% if opt.is_correct %}var(--text-main){% else %}var(--text-secondary){% endif %}; font-weight: {% if opt.is_correct %}600{% else %}400{% endif %}; flex: 1;">
+                                {{ opt.option_text }}
+                            </span>
+                            {% if opt.is_correct %}
+                                <span style="font-size: 0.75rem; color: var(--success); font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                    <i class="fa-solid fa-check"></i> Key
+                                </span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="theme-card" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+                <i class="fa-solid fa-pencil" style="font-size: 1.8rem; margin-bottom: 0.5rem; color: var(--text-secondary);"></i>
+                <h4 style="color: var(--text-main); margin-bottom: 0.25rem;">No Questions Added Yet</h4>
+                <p style="font-size: 0.9rem;">Use the form below to add multiple-choice questions with 4 options and assigned marks.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Add Question Form (Visible only when paper is draft or rejected) -->
+    {% if not is_locked %}
+    <div class="theme-card" style="margin-bottom: 2rem;">
+        <div style="border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.9rem; margin-bottom: 1.35rem;">
+            <h3 style="font-size: 1.2rem;">
+                <i class="fa-solid fa-plus-circle" style="color: var(--primary); margin-right: 0.4rem;"></i> Add New Multiple Choice Question
+            </h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">
+                Enter the question text, set 4 options, and select exactly 1 correct answer.
+            </p>
+        </div>
+
+        <form action="{{ url_for('teacher.add_question', exam_id=paper.exam_id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="split-question-marks">
+                <div>
+                    <label class="form-label">Question Text</label>
+                    <textarea name="question_text" required rows="2" placeholder="e.g. Which of the following is an example of a NoSQL database?" class="form-input"></textarea>
+                </div>
+                <div>
+                    <label class="form-label">Marks</label>
+                    <input type="number" name="marks" required min="0.5" max="100" step="0.5" value="1.0" class="form-input">
+                </div>
+            </div>
+
+            <!-- 4 Options Inputs with Correct Key Radio -->
+            <label class="form-label" style="margin-bottom: 0.6rem;">
+                Multiple Choice Options (Select the radio button next to the correct option)
+            </label>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.8rem; background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-sm);">
+                    <input type="radio" name="correct_option" value="1" id="corr_1" checked style="width: 17px; height: 17px; cursor: pointer; accent-color: var(--primary);">
+                    <label for="corr_1" style="font-weight: 700; width: 22px; color: var(--primary); cursor: pointer;">A</label>
+                    <input type="text" name="option_1" required placeholder="Option A text" class="form-input" style="flex: 1;">
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.8rem; background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-sm);">
+                    <input type="radio" name="correct_option" value="2" id="corr_2" style="width: 17px; height: 17px; cursor: pointer; accent-color: var(--primary);">
+                    <label for="corr_2" style="font-weight: 700; width: 22px; color: var(--primary); cursor: pointer;">B</label>
+                    <input type="text" name="option_2" required placeholder="Option B text" class="form-input" style="flex: 1;">
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.8rem; background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-sm);">
+                    <input type="radio" name="correct_option" value="3" id="corr_3" style="width: 17px; height: 17px; cursor: pointer; accent-color: var(--primary);">
+                    <label for="corr_3" style="font-weight: 700; width: 22px; color: var(--primary); cursor: pointer;">C</label>
+                    <input type="text" name="option_3" required placeholder="Option C text" class="form-input" style="flex: 1;">
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.8rem; background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-sm);">
+                    <input type="radio" name="correct_option" value="4" id="corr_4" style="width: 17px; height: 17px; cursor: pointer; accent-color: var(--primary);">
+                    <label for="corr_4" style="font-weight: 700; width: 22px; color: var(--primary); cursor: pointer;">D</label>
+                    <input type="text" name="option_4" required placeholder="Option D text" class="form-input" style="flex: 1;">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-secondary" style="width: 100%;">
+                <i class="fa-solid fa-plus"></i> Add Question to Paper
+            </button>
+        </form>
+    </div>
+
+    <!-- Final Submission Banner -->
+    <div class="theme-card" style="background: var(--bg-secondary); border: 1px dashed var(--card-border-hover); text-align: center; padding: 1.75rem;">
+        <h4 style="font-size: 1.15rem; margin-bottom: 0.4rem;">
+            Ready to Submit for Approval?
+        </h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; max-width: 580px; margin: 0 auto 1.35rem;">
+            Once submitted, this question paper will be <strong>locked</strong> and reviewed by the Administrator.
+            You cannot modify questions until Admin approves or requests revisions.
+        </p>
+
+        {% if questions|length > 0 %}
+            <form action="{{ url_for('teacher.submit_paper', exam_id=paper.exam_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to submit this question paper to Admin for approval? The paper will be locked for review.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Question Paper for Approval
+                </button>
+            </form>
+        {% else %}
+            <button disabled class="btn btn-secondary" style="opacity: 0.55; cursor: not-allowed;">
+                <i class="fa-solid fa-ban"></i> Add At Least 1 Question to Submit
+            </button>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

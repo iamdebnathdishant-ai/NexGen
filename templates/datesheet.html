@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}Official Date Sheet | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Official Examination Date Sheet{% endblock %}
+
+{% block content %}
+<div>
+    <!-- Header -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; margin-bottom: 0.25rem;">Official Examination Date Sheet</h1>
+            <p style="color: var(--text-secondary); font-size: 0.925rem;">
+                Published examination schedule for {{ college_name }} &bull; Approved assessments released by Administration
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.65rem;" class="no-print">
+            <button onclick="window.print()" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-print"></i> Print Date Sheet
+            </button>
+            {% if session.get('role') == 'student' %}
+                <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Student Dashboard
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="theme-card no-print" style="padding: 1.15rem 1.5rem; margin-bottom: 1.5rem;">
+        <form action="{{ url_for('student.datesheet') }}" method="GET" class="filter-bar">
+            <select name="subject_id" class="form-input filter-select">
+                <option value="all" {% if subject_filter == 'all' %}selected{% endif %}>All Subjects</option>
+                {% for s in subjects %}
+                    <option value="{{ s.subject_id }}" {% if subject_filter == s.subject_id|string %}selected{% endif %}>
+                        {{ s.subject_code }} - {{ s.subject_name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <select name="state" class="form-input filter-select">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Schedules</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active / Live Now</option>
+                <option value="upcoming" {% if status_filter == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Closed</option>
+            </select>
+
+            <input type="text" name="q" value="{{ search_q }}" placeholder="Search examination or subject..." class="form-input filter-search">
+
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-filter"></i> Filter
+            </button>
+            {% if subject_filter != 'all' or status_filter != 'all' or search_q %}
+                <a href="{{ url_for('student.datesheet') }}" class="btn btn-outline btn-sm">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Printable Date Sheet Table -->
+    <div class="theme-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.85rem;">
+            <div>
+                <h3 style="font-size: 1.2rem;">Departmental Examination Timetable</h3>
+                <p style="font-size: 0.825rem; color: var(--text-secondary);">NexGen &ndash; Online Examination Platform</p>
+            </div>
+            <span class="badge-pill badge-primary">{{ exams|length }} Scheduled Exams</span>
+        </div>
+
+        {% if exams %}
+            <div style="overflow-x: auto;">
+                <table class="academic-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject &amp; Examination Name</th>
+                            <th>Exam Date</th>
+                            <th>Start Time</th>
+                            <th>End Time</th>
+                            <th>Duration</th>
+                            <th>Total Marks</th>
+                            <th>Status</th>
+                            {% if session.get('role') == 'student' %}
+                                <th class="no-print" style="text-align: right;">Action</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ex in exams %}
+                        <tr>
+                            <td class="mono" style="font-weight: 700; color: var(--primary);">{{ ex.subject_code|default('CSE') }}</td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--text-main);">{{ ex.exam_title }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ ex.subject_name }}</div>
+                            </td>
+                            <td>{{ ex.start_time.strftime('%d %b %Y') if ex.start_time else 'TBA' }}</td>
+                            <td class="mono" style="font-size: 0.825rem;">{{ ex.start_time.strftime('%I:%M %p') if ex.start_time else 'TBA' }}</td>
+                            <td class="mono" style="font-size: 0.825rem;">{{ ex.end_time.strftime('%I:%M %p') if ex.end_time else 'TBA' }}</td>
+                            <td>{{ ex.duration_minutes }} mins</td>
+                            <td class="mono"><strong>{{ ex.total_marks }}</strong></td>
+                            <td>
+                                {% if ex.portal_state == 'completed' %}
+                                    <span class="badge-pill badge-success">Completed</span>
+                                {% elif ex.portal_state in ['active', 'in_progress'] %}
+                                    <span class="badge-pill badge-primary">Live Now</span>
+                                {% elif ex.portal_state == 'upcoming' %}
+                                    <span class="badge-pill badge-warning">Upcoming</span>
+                                {% else %}
+                                    <span class="badge-pill badge-neutral">Closed</span>
+                                {% endif %}
+                            </td>
+                            {% if session.get('role') == 'student' %}
+                            <td class="no-print" style="text-align: right;">
+                                {% if ex.portal_state == 'completed' %}
+                                    <a href="{{ url_for('results.view_result', attempt_id=ex.my_attempt_id) }}" class="btn btn-secondary btn-sm">Result</a>
+                                {% elif ex.portal_state == 'in_progress' %}
+                                    <a href="{{ url_for('exams.take_exam', exam_id=ex.exam_id) }}" class="btn btn-primary btn-sm">Resume</a>
+                                {% elif ex.portal_state == 'active' %}
+                                    <a href="{{ url_for('exams.instructions', exam_id=ex.exam_id) }}" class="btn btn-primary btn-sm">Start</a>
+                                {% else %}
+                                    <span style="font-size: 0.78rem; color: var(--text-muted);">&mdash;</span>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+                <i class="fa-regular fa-calendar-xmark" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <p>No published examinations match your selected filters.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

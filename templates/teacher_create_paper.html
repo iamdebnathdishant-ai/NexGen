@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Question Paper | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Create Question Paper{% endblock %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 0 auto;">
+    <div style="margin-bottom: 1.25rem;">
+        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div class="theme-card">
+        <div style="margin-bottom: 1.75rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+                <h2 style="font-size: 1.65rem;">Create New Question Paper</h2>
+                <span class="badge-pill badge-neutral">Step 1 of 2</span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                Set up the examination title, subject, and time duration. Next, add MCQ questions and designate answer keys.
+            </p>
+        </div>
+
+        <form action="{{ url_for('teacher.create_paper') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="margin-bottom: 1.25rem;">
+                <label class="form-label">Question Paper Title</label>
+                <input type="text" name="exam_title" required value="{{ exam_title|default('') }}" placeholder="e.g. Mid-Term Assessment in Data Structures" class="form-input">
+                <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">
+                    Give a descriptive title including course or semester.
+                </span>
+            </div>
+
+            <div style="margin-bottom: 1.25rem;">
+                <label class="form-label">Subject / Course</label>
+                <select name="subject_id" required class="form-input" style="cursor: pointer;">
+                    <option value="" disabled selected>-- Select Course from Department Catalog --</option>
+                    {% for subj in subjects %}
+                        <option value="{{ subj.subject_id }}">{{ subj.subject_code }} - {{ subj.subject_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="margin-bottom: 1.25rem;">
+                <label class="form-label">Exam Duration (Minutes)</label>
+                <div style="position: relative;">
+                    <input type="number" name="duration_minutes" required min="5" max="360" value="30" class="form-input">
+                    <span style="position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.85rem;">minutes</span>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1.75rem;">
+                <label class="form-label">General Instructions for Candidates</label>
+                <textarea name="instructions" rows="3" class="form-input" placeholder="e.g. 1. All questions are compulsory. 2. Each question carries marks as indicated.">1. All questions are compulsory.&#10;2. Choose the single best option for each question.&#10;3. The examination will automatically submit when time expires.</textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.85rem;">
+                <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    Create &amp; Add Questions <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

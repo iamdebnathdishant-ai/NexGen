@@ -1,0 +1,393 @@
+{% extends 'base.html' %}
+
+{% block title %}NexGen – Online Examination Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="badge-dot"></span>
+                <span>NexGen &ndash; Online Examination Platform</span>
+            </div>
+
+            <h1 class="hero-title">
+                Structured Academic Exams, <br>
+                <span class="hero-title-highlight">Verified Faculty Governance.</span>
+            </h1>
+
+            <p class="hero-description">
+                A disciplined examination platform designed for colleges and technical departments.
+                Teachers author multiple-choice papers, Administrators inspect and approve assessments before releasing the schedule,
+                and Students complete timed evaluations with instant automated results.
+            </p>
+
+            <div class="hero-actions">
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Portal
+                </a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg">
+                    <i class="fa-solid fa-user-plus"></i> Student Registration
+                </a>
+                <a href="#how-it-works" class="btn btn-outline btn-lg">
+                    How It Works
+                </a>
+            </div>
+
+            <div class="hero-trust">
+                <div class="trust-item">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>3 Role-Based Portals</span>
+                </div>
+                <div class="trust-item">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Admin Paper Approval</span>
+                </div>
+                <div class="trust-item">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Server-Timed Sessions</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clean Examination Interface Preview -->
+        <div class="hero-preview">
+            <div class="exam-mockup-card">
+                <div class="mockup-header">
+                    <div>
+                        <div class="mockup-badge">
+                            <i class="fa-solid fa-circle-dot"></i> Active Assessment
+                        </div>
+                        <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.35rem;">
+                            DBMS101 &bull; Database Management System
+                        </div>
+                    </div>
+                    <div class="mockup-timer">
+                        <i class="fa-regular fa-clock"></i>
+                        <span id="demo-timer">24:35</span>
+                    </div>
+                </div>
+
+                <div class="mockup-question">
+                    <div class="mockup-q-num">Question 2 of 10 &bull; 2.0 Marks</div>
+                    <div class="mockup-q-text">
+                        Which SQL clause is specifically used to filter grouped records after a GROUP BY statement?
+                    </div>
+                </div>
+
+                <div class="mockup-options">
+                    <div class="mockup-option">
+                        <span class="mockup-opt-tag">A</span>
+                        <span>WHERE</span>
+                    </div>
+                    <div class="mockup-option selected">
+                        <span class="mockup-opt-tag">B</span>
+                        <span>HAVING</span>
+                    </div>
+                    <div class="mockup-option">
+                        <span class="mockup-opt-tag">C</span>
+                        <span>ORDER BY</span>
+                    </div>
+                    <div class="mockup-option">
+                        <span class="mockup-opt-tag">D</span>
+                        <span>DISTINCT</span>
+                    </div>
+                </div>
+
+                <div class="mockup-footer">
+                    <div class="mockup-progress">
+                        <span>Progress:</span>
+                        <div class="progress-pill">
+                            <div class="progress-fill"></div>
+                        </div>
+                        <span style="color: var(--text-main); font-weight: 600;">6 / 10</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <span class="btn btn-secondary btn-sm" style="cursor: default;">
+                            <i class="fa-regular fa-bookmark"></i> Flag
+                        </span>
+                        <span class="btn btn-primary btn-sm" style="cursor: default;">
+                            Next <i class="fa-solid fa-arrow-right"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Metrics Banner -->
+<section class="metrics-section">
+    <div class="container">
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-value">3 Portals</div>
+                <div class="metric-label">Admin, Teacher &amp; Student</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">Locked Review</div>
+                <div class="metric-label">Tamper-Proof Paper Approval</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">Date Sheet</div>
+                <div class="metric-label">Controlled Exam Scheduling</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">Instant</div>
+                <div class="metric-label">Automated Evaluation</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Capabilities Section -->
+<section class="section" id="features">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Platform Capabilities</span>
+            <h2 class="section-title">Designed for Academic Integrity</h2>
+            <p class="section-subtitle">
+                Every stage of the college examination lifecycle is connected to a single MySQL relational database with strict role permissions.
+            </p>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">
+                    <i class="fa-solid fa-file-pen"></i>
+                </div>
+                <h3 class="feature-title">Question Paper Authoring</h3>
+                <p class="feature-desc">
+                    Teachers draft multiple-choice papers, define 4 options per question, assign individual marks, and save drafts before submission.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="feature-title">Submission Locking</h3>
+                <p class="feature-desc">
+                    Submitted papers are locked immediately during administrative review so questions and answer keys remain unaltered.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">
+                    <i class="fa-solid fa-stamp"></i>
+                </div>
+                <h3 class="feature-title">Admin Review &amp; Feedback</h3>
+                <p class="feature-desc">
+                    Administrators inspect every question and either approve the paper for scheduling or return it with specific revision notes.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">
+                    <i class="fa-solid fa-calendar-days"></i>
+                </div>
+                <h3 class="feature-title">Date Sheet Scheduling</h3>
+                <p class="feature-desc">
+                    Examinations become visible to students only after Admin approves the paper and publishes the official date sheet.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h3 class="feature-title">Answer Key Isolation</h3>
+                <p class="feature-desc">
+                    Correct options are stored server-side and never exposed to students during an active examination session.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <h3 class="feature-title">Automated Results</h3>
+                <p class="feature-desc">
+                    Evaluates submitted attempts automatically against the question bank and produces instant scores, percentages, and history.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Workflow Section -->
+<section class="section" id="how-it-works" style="background: var(--section-alt-bg);">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Examination Cycle</span>
+            <h2 class="section-title">How NexGen Operates</h2>
+            <p class="section-subtitle">
+                Clear separation between authoring, administrative approval, scheduling, and evaluation.
+            </p>
+        </div>
+
+        <div class="workflow-grid">
+            <div class="step-card">
+                <div class="step-number">01</div>
+                <div class="step-icon">
+                    <i class="fa-solid fa-pen-ruler"></i>
+                </div>
+                <h3 class="step-title">Teacher Drafts Paper</h3>
+                <p class="step-desc">
+                    Course faculty creates question papers, enters MCQ options and marks, and submits for departmental review.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">02</div>
+                <div class="step-icon">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                </div>
+                <h3 class="step-title">Admin Approves</h3>
+                <p class="step-desc">
+                    Admin reviews submitted papers, approves verified sets, or rejects papers with actionable feedback.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">03</div>
+                <div class="step-icon">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <h3 class="step-title">Date Sheet Released</h3>
+                <p class="step-desc">
+                    Admin sets examination windows and publishes the official timetable to enrolled students.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">04</div>
+                <div class="step-icon">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+                <h3 class="step-title">Timed Exam &amp; Results</h3>
+                <p class="step-desc">
+                    Students attempt exams on schedule with countdown timers and receive automatic evaluation reports.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Three Separate Roles Section -->
+<section class="section" id="roles">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Dedicated Portals</span>
+            <h2 class="section-title">Three Role-Specific Workspaces</h2>
+            <p class="section-subtitle">
+                Server-enforced access control ensures every user interacts only with authorized tools.
+            </p>
+        </div>
+
+        <div class="roles-grid">
+            <!-- Admin Role Card -->
+            <div class="role-box">
+                <div>
+                    <div class="role-header">
+                        <div class="role-avatar">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 1.15rem;">Administrator</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">Controller of Examinations</p>
+                        </div>
+                    </div>
+
+                    <ul class="role-features">
+                        <li><i class="fa-solid fa-check"></i> Manage students and teachers</li>
+                        <li><i class="fa-solid fa-check"></i> Review teacher question papers</li>
+                        <li><i class="fa-solid fa-check"></i> Approve or reject with feedback</li>
+                        <li><i class="fa-solid fa-check"></i> Publish exam date sheets</li>
+                        <li><i class="fa-solid fa-check"></i> Monitor results and pass rates</li>
+                    </ul>
+                </div>
+
+                <a href="{{ url_for('auth.login') }}" class="btn btn-secondary" style="width: 100%;">
+                    <i class="fa-solid fa-lock"></i> Admin Sign In
+                </a>
+            </div>
+
+            <!-- Teacher Role Card -->
+            <div class="role-box">
+                <div>
+                    <div class="role-header">
+                        <div class="role-avatar">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 1.15rem;">Teacher / Faculty</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">Subject Examiners</p>
+                        </div>
+                    </div>
+
+                    <ul class="role-features">
+                        <li><i class="fa-solid fa-check"></i> Create MCQ question papers</li>
+                        <li><i class="fa-solid fa-check"></i> Manage 4 options &amp; answer keys</li>
+                        <li><i class="fa-solid fa-check"></i> Save drafts &amp; submit for review</li>
+                        <li><i class="fa-solid fa-check"></i> Revise &amp; resubmit rejected papers</li>
+                        <li><i class="fa-solid fa-check"></i> Monitor student performance</li>
+                    </ul>
+                </div>
+
+                <a href="{{ url_for('auth.login') }}" class="btn btn-secondary" style="width: 100%;">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Teacher Sign In
+                </a>
+            </div>
+
+            <!-- Student Role Card -->
+            <div class="role-box">
+                <div>
+                    <div class="role-header">
+                        <div class="role-avatar">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 1.15rem;">Student Candidate</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">Enrolled Examinees</p>
+                        </div>
+                    </div>
+
+                    <ul class="role-features">
+                        <li><i class="fa-solid fa-check"></i> Register &amp; manage student profile</li>
+                        <li><i class="fa-solid fa-check"></i> View official exam date sheets</li>
+                        <li><i class="fa-solid fa-check"></i> Attempt scheduled examinations</li>
+                        <li><i class="fa-solid fa-check"></i> Distraction-free test interface</li>
+                        <li><i class="fa-solid fa-check"></i> View scores &amp; exam history</li>
+                    </ul>
+                </div>
+
+                <a href="{{ url_for('auth.login') }}" class="btn btn-secondary" style="width: 100%;">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Student Sign In
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action Banner -->
+<section class="section" style="padding-top: 0;">
+    <div class="container">
+        <div class="cta-banner">
+            <h2 class="cta-title">Access NexGen Examination Portal</h2>
+            <p class="cta-subtitle">
+                Sign in with your Administrator, Faculty, or Student credentials, or register a new student candidate account.
+            </p>
+            <div class="cta-actions">
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Account
+                </a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg">
+                    <i class="fa-solid fa-user-plus"></i> Student Registration
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

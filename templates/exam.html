@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ exam.exam_title }} | NexGen – Online Examination Platform{% endblock %}
+
+{% block content %}
+<div class="exam-shell">
+    <!-- Distraction-Free Examination Header -->
+    <header class="exam-topbar">
+        <div class="exam-topbar-meta" style="flex-wrap: wrap; min-width: 0;">
+            <div class="brand-logo" style="font-size: 1.1rem;">
+                <span class="brand-mark" style="width: 30px; height: 30px;" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="64" height="64" rx="12" fill="#1B4332"/>
+                        <path d="M18 16H38L46 24V48C46 49.1046 45.1046 50 44 50H18C16.8954 50 16 49.1046 16 48V18C16 16.8954 16.8954 16 18 16Z" fill="#FAF8F4"/>
+                        <path d="M38 16V24H46" fill="#D8D2C5"/>
+                        <path d="M23 36L28.5 41.5L40 29" stroke="#1B4332" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="22" y="23" width="11" height="3" rx="1.5" fill="#8C6D46"/>
+                    </svg>
+                </span>
+                <span class="brand-wordmark">
+                    <span class="brand-title" style="font-size: 1.05rem;">Nex<span>Gen</span></span>
+                </span>
+            </div>
+            <div style="border-left: 1px solid var(--navbar-border); padding-left: 1rem;">
+                <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-main);">
+                    {{ exam.exam_title }}
+                </div>
+                <div style="font-size: 0.775rem; color: var(--text-secondary);">
+                    {{ exam.subject_code|default('CSE') }} &bull; Candidate: <strong>{{ session.get('full_name') }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="exam-topbar-meta" style="flex-wrap: wrap;">
+            <span id="exam-save-status" style="font-size: 0.78rem; color: var(--text-muted);">
+                All answers saved
+            </span>
+            <span class="badge-pill badge-neutral mono" id="exam-progress-text">
+                0 / {{ questions|length }} Answered
+            </span>
+            <div class="exam-timer-box" id="exam-timer-box" title="Server-synchronized remaining time">
+                <i class="fa-regular fa-clock"></i>
+                <span id="exam-timer-display">--:--</span>
+            </div>
+            <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light / Dark Theme" title="Switch Theme">
+                <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
+            </button>
+            <button type="button" id="btn-open-submit-modal" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-paper-plane"></i> Submit Exam
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Split Workspace: Question Card + Navigation Palette -->
+    <div class="exam-workspace">
+        <!-- Left: Active Question Area -->
+        <section class="exam-question-card" aria-label="Question Panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--navbar-border); margin-bottom: 1.35rem;">
+                <span id="exam-q-number" class="mono" style="font-weight: 700; font-size: 0.9rem; color: var(--primary);">
+                    Question 1 of {{ questions|length }}
+                </span>
+                <span id="exam-q-marks" class="badge-pill badge-accent mono">
+                    1 Mark
+                </span>
+            </div>
+
+            <div id="exam-q-text" style="font-size: 1.1rem; font-weight: 600; color: var(--text-main); line-height: 1.55;">
+                Loading question...
+            </div>
+
+            <!-- Options rendered dynamically via exam.js -->
+            <div class="exam-options-list" id="exam-options-container"></div>
+
+            <!-- Action Controls -->
+            <div class="exam-action-bar">
+                <div style="display: flex; gap: 0.55rem; flex-wrap: wrap;">
+                    <button type="button" id="btn-prev-q" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" id="btn-mark-review" class="btn btn-secondary btn-sm">
+                        <i class="fa-regular fa-bookmark"></i> Mark for Review
+                    </button>
+                    <button type="button" id="btn-clear-response" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-eraser"></i> Clear Response
+                    </button>
+                </div>
+
+                <div style="display: flex; gap: 0.55rem; flex-wrap: wrap;">
+                    <button type="button" id="btn-next-q" class="btn btn-secondary btn-sm">
+                        Next <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button type="button" id="btn-save-next" class="btn btn-primary btn-sm">
+                        Save &amp; Next <i class="fa-solid fa-angles-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Question Navigation Palette -->
+        <aside class="exam-palette-card" aria-label="Question Navigation Palette">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1rem;">Question Palette</h3>
+                <span class="mono" style="font-size: 0.78rem; color: var(--text-muted);">{{ questions|length }} MCQs</span>
+            </div>
+
+            <div class="palette-grid">
+                {% for q in questions %}
+                    <button type="button" class="palette-btn state-not-visited" data-q-index="{{ loop.index0 }}" title="Jump to Question {{ q.number }}">
+                        {{ q.number }}
+                    </button>
+                {% endfor %}
+            </div>
+
+            <div class="palette-legend">
+                <div style="font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.15rem;">
+                    Legend
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background: var(--bg-secondary);"></span>
+                    <span>Not Visited</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background: var(--danger-bg); border-color: rgba(185, 28, 28, 0.35);"></span>
+                    <span>Not Answered (<strong id="legend-cnt-unanswered">{{ questions|length }}</strong>)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background: var(--success-bg); border-color: rgba(30, 111, 80, 0.4);"></span>
+                    <span>Answered (<strong id="legend-cnt-answered">0</strong>)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background: var(--warning-bg); border-color: rgba(161, 98, 7, 0.45);"></span>
+                    <span>Marked for Review (<strong id="legend-cnt-marked">0</strong>)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background: var(--primary); border-color: var(--primary);"></span>
+                    <span>Answered &amp; Marked for Review</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- Submission Confirmation Modal -->
+<div class="exam-modal-backdrop" id="submit-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
+    <div class="exam-modal">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div class="stat-icon" style="background: var(--warning-bg); color: var(--warning);">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 id="submit-modal-title" style="font-size: 1.2rem;">Confirm Final Submission</h3>
+                <p style="font-size: 0.825rem; color: var(--text-secondary);">Submission is final and cannot be undone.</p>
+            </div>
+        </div>
+
+        <div class="exam-modal-stats">
+            <div style="background: var(--success-bg); padding: 0.75rem; border-radius: var(--radius-sm);">
+                <div style="font-size: 0.72rem; color: var(--success); font-weight: 600;">ANSWERED</div>
+                <div id="modal-answered-count" class="mono" style="font-size: 1.4rem; font-weight: 700; color: var(--success);">0</div>
+            </div>
+            <div style="background: var(--danger-bg); padding: 0.75rem; border-radius: var(--radius-sm);">
+                <div style="font-size: 0.72rem; color: var(--danger); font-weight: 600;">UNANSWERED</div>
+                <div id="modal-unanswered-count" class="mono" style="font-size: 1.4rem; font-weight: 700; color: var(--danger);">0</div>
+            </div>
+            <div style="background: var(--warning-bg); padding: 0.75rem; border-radius: var(--radius-sm);">
+                <div style="font-size: 0.72rem; color: var(--warning); font-weight: 600;">MARKED</div>
+                <div id="modal-marked-count" class="mono" style="font-size: 1.4rem; font-weight: 700; color: var(--warning);">0</div>
+            </div>
+        </div>
+
+        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+            Once submitted, your answers will be evaluated automatically against the answer key and your result will be generated immediately.
+        </p>
+
+        <div class="exam-modal-actions">
+            <button type="button" id="btn-cancel-submit" class="btn btn-secondary">
+                Continue Examination
+            </button>
+            <button type="button" id="btn-confirm-submit" class="btn btn-primary">
+                <i class="fa-solid fa-check"></i> Yes, Submit Final Exam
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Fallback form for unexpected JS/network edge cases -->
+<form id="exam-fallback-submit-form" action="{{ url_for('exams.submit_exam', exam_id=exam.exam_id) }}" method="POST" style="display: none;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="auto" value="1">
+</form>
+
+<!-- Exam Bootstrap JSON (answer keys excluded server-side) -->
+<script id="exam-bootstrap-data" type="application/json">
+{{ {
+    'exam_id': exam.exam_id,
+    'remaining_seconds': remaining_seconds,
+    'questions': questions,
+    'saved_answers': saved_answers,
+    'ui_state': ui_state
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/exam.js') }}"></script>
+{% endblock %}

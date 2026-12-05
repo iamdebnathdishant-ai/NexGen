@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block title %}Teacher Dashboard | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Teacher Console{% endblock %}
+
+{% block content %}
+<div>
+    <!-- Dashboard Header -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+                <h1 style="font-size: 1.9rem;">Faculty Question Paper Portal</h1>
+                <span class="badge-pill badge-primary">
+                    <i class="fa-solid fa-chalkboard-user"></i> Teacher Console
+                </span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Logged in as <strong>{{ session.get('full_name') }}</strong> (@{{ session.get('username') }}) &bull; Prepare and submit question papers for Admin approval
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <a href="{{ url_for('teacher.student_results') }}" class="btn btn-secondary">
+                <i class="fa-solid fa-chart-line"></i> Student Results
+            </a>
+            <a href="{{ url_for('teacher.create_paper') }}" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Create Question Paper
+            </a>
+        </div>
+    </div>
+
+    <!-- Live Teacher Metric Cards -->
+    <div class="stats-grid-5">
+        <div class="stat-box">
+            <div class="stat-label">Total Papers</div>
+            <div class="stat-val">{{ stats.total_papers|default(0) }}</div>
+            <div class="stat-meta">Authored by you</div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-label">Drafts</div>
+            <div class="stat-val" style="color: var(--text-secondary);">{{ stats.draft_count|default(0) }}</div>
+            <div class="stat-meta">In preparation</div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-label">Pending Review</div>
+            <div class="stat-val" style="color: var(--warning);">{{ stats.pending_count|default(0) }}</div>
+            <div class="stat-meta" style="color: var(--warning);">Locked for Admin</div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-label">Approved</div>
+            <div class="stat-val" style="color: var(--success);">{{ stats.approved_count|default(0) }}</div>
+            <div class="stat-meta" style="color: var(--success);">Verified by Admin</div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-label">Revisions Needed</div>
+            <div class="stat-val" style="color: var(--danger);">{{ stats.rejected_count|default(0) }}</div>
+            <div class="stat-meta" style="color: var(--danger);">Feedback provided</div>
+        </div>
+    </div>
+
+    <!-- My Question Papers Catalog -->
+    <div class="theme-card" id="papers">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 1rem;">
+            <div>
+                <h3 style="font-size: 1.25rem;">
+                    <i class="fa-solid fa-file-pen" style="color: var(--primary); margin-right: 0.5rem;"></i> My Question Papers
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Manage drafts, edit questions, inspect review feedback, and submit papers</p>
+            </div>
+
+            <!-- Filter & Search -->
+            <form action="{{ url_for('teacher.dashboard') }}" method="GET" class="filter-bar">
+                <select name="status" class="form-input filter-select" style="padding: 0.42rem 0.7rem; font-size: 0.825rem;">
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+                    <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending Review</option>
+                    <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                    <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Revisions Needed</option>
+                </select>
+                <input type="text" name="q" value="{{ search_q|default('') }}" placeholder="Search title or subject..." class="form-input filter-search" style="padding: 0.42rem 0.7rem; font-size: 0.825rem;">
+                <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i> Filter</button>
+                {% if status_filter != 'all' or search_q %}
+                    <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline btn-sm">Reset</a>
+                {% endif %}
+            </form>
+        </div>
+
+        {% if papers %}
+            <div style="overflow-x: auto;">
+                <table class="academic-table">
+                    <thead>
+                        <tr>
+                            <th>Subject &amp; Code</th>
+                            <th>Question Paper Title</th>
+                            <th>Duration</th>
+                            <th>Questions</th>
+                            <th>Total Marks</th>
+                            <th>Workflow Status</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for paper in papers %}
+                        <tr>
+                            <td>
+                                <span class="mono" style="font-weight: 600;">{{ paper.subject_code|default('CSE') }}</span>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ paper.subject_name }}</div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--text-main);">{{ paper.exam_title }}</div>
+                                {% if paper.status == 'rejected' and paper.admin_feedback %}
+                                    <div style="margin-top: 0.4rem; padding: 0.4rem 0.65rem; background: var(--danger-bg); border-left: 3px solid var(--danger); border-radius: 4px; font-size: 0.775rem; color: var(--danger);">
+                                        <strong>Admin Feedback:</strong> {{ paper.admin_feedback }}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td style="color: var(--text-secondary);">
+                                <i class="fa-regular fa-clock"></i> {{ paper.duration_minutes }} mins
+                            </td>
+                            <td>
+                                <strong>{{ paper.question_count }}</strong> MCQs
+                            </td>
+                            <td class="mono">
+                                <strong>{{ paper.total_marks }}</strong>
+                            </td>
+                            <td>
+                                {% if paper.status == 'draft' %}
+                                    <span class="badge-pill badge-neutral">
+                                        <i class="fa-solid fa-file-lines"></i> Draft
+                                    </span>
+                                {% elif paper.status == 'pending' %}
+                                    <span class="badge-pill badge-warning">
+                                        <i class="fa-solid fa-lock"></i> Pending Review
+                                    </span>
+                                {% elif paper.status == 'approved' %}
+                                    <span class="badge-pill badge-success">
+                                        <i class="fa-solid fa-circle-check"></i> Approved
+                                    </span>
+                                    {% if paper.is_datesheet_published %}
+                                        <div style="font-size: 0.72rem; color: var(--primary); margin-top: 0.25rem; font-weight: 600;">Published on Date Sheet</div>
+                                    {% endif %}
+                                {% elif paper.status == 'rejected' %}
+                                    <span class="badge-pill badge-danger">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> Revision Needed
+                                    </span>
+                                {% elif paper.status == 'completed' %}
+                                    <span class="badge-pill badge-neutral">Completed</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <div style="display: inline-flex; gap: 0.45rem; align-items: center;">
+                                    {% if paper.status in ['draft', 'rejected'] %}
+                                        <a href="{{ url_for('teacher.paper_questions', exam_id=paper.exam_id) }}" class="btn btn-primary btn-sm">
+                                            <i class="fa-solid fa-pen-to-square"></i> {% if paper.status == 'rejected' %}Revise Paper{% else %}Edit Questions{% endif %}
+                                        </a>
+                                        <form action="{{ url_for('teacher.delete_paper', exam_id=paper.exam_id) }}" method="POST" onsubmit="return confirm('Delete this draft question paper?');" style="display: inline;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-danger-outline btn-sm" title="Delete Draft">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <a href="{{ url_for('teacher.paper_questions', exam_id=paper.exam_id) }}" class="btn btn-secondary btn-sm" title="Paper is locked">
+                                            <i class="fa-solid fa-eye"></i> View Paper
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3.5rem 1rem; color: var(--text-muted);">
+                <i class="fa-regular fa-folder-open" style="font-size: 2.5rem; margin-bottom: 0.75rem;"></i>
+                <h4 style="color: var(--text-main); margin-bottom: 0.35rem;">No Question Papers Found</h4>
+                <p style="font-size: 0.9rem; margin-bottom: 1.5rem;">Draft a new question paper or adjust your filters.</p>
+                <a href="{{ url_for('teacher.create_paper') }}" class="btn btn-primary">
+                    <i class="fa-solid fa-plus"></i> Create Question Paper
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Examination Result | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Examination Report Card{% endblock %}
+
+{% block content %}
+<div style="max-width: 960px; margin: 0 auto;">
+    <!-- Top Actions -->
+    <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            {% if session.get('role') == 'admin' %}
+                <a href="{{ url_for('admin.results_overview') }}" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Results Overview
+                </a>
+            {% elif session.get('role') == 'teacher' %}
+                <a href="{{ url_for('teacher.student_results') }}" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Student Results
+                </a>
+            {% else %}
+                <a href="{{ url_for('student.dashboard') }}" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Student Portal
+                </a>
+            {% endif %}
+        </div>
+        <button onclick="window.print()" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-print"></i> Print Report Card
+        </button>
+    </div>
+
+    <!-- Official Report Card Summary -->
+    <div class="theme-card" style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.25rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 1.25rem; margin-bottom: 1.5rem;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.45rem;">
+                    <span class="badge-pill badge-primary mono">{{ record.subject_code|default('CSE') }}</span>
+                    <span class="badge-pill badge-neutral">
+                        {{ 'Auto-Submitted (Time Expired)' if record.status == 'auto_submitted' else 'Submitted Manually' }}
+                    </span>
+                </div>
+                <h1 style="font-size: 1.7rem; margin-bottom: 0.3rem;">{{ record.exam_title }}</h1>
+                <p style="font-size: 0.9rem; color: var(--text-secondary);">
+                    Candidate: <strong>{{ record.student_name }}</strong> (@{{ record.student_username }})
+                    {% if record.generated_at %} &bull; Evaluated on {{ record.generated_at.strftime('%d %b %Y, %I:%M %p') }}{% endif %}
+                </p>
+            </div>
+
+            <div style="text-align: right;">
+                {% if record.result_status == 'pass' %}
+                    <span class="badge-pill badge-success" style="font-size: 0.95rem; padding: 0.45rem 1rem;">
+                        <i class="fa-solid fa-circle-check"></i> PASSED
+                    </span>
+                {% else %}
+                    <span class="badge-pill badge-danger" style="font-size: 0.95rem; padding: 0.45rem 1rem;">
+                        <i class="fa-solid fa-circle-xmark"></i> FAILED
+                    </span>
+                {% endif %}
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Passing Criteria: 40%
+                </div>
+            </div>
+        </div>
+
+        <!-- Score Metrics -->
+        <div class="stats-grid-4" style="margin-bottom: 1.25rem;">
+            <div class="stat-box" style="background: var(--bg-primary);">
+                <div class="stat-label">Marks Obtained</div>
+                <div class="stat-val mono">{{ record.obtained_marks }} / {{ record.total_marks }}</div>
+            </div>
+            <div class="stat-box" style="background: var(--bg-primary);">
+                <div class="stat-label">Percentage</div>
+                <div class="stat-val mono" style="color: var(--primary);">{{ record.percentage }}%</div>
+            </div>
+            <div class="stat-box" style="background: var(--bg-primary);">
+                <div class="stat-label">Correct Answers</div>
+                <div class="stat-val mono" style="color: var(--success);">{{ summary.correct_count }} / {{ summary.total_questions }}</div>
+            </div>
+            <div class="stat-box" style="background: var(--bg-primary);">
+                <div class="stat-label">Incorrect / Skipped</div>
+                <div class="stat-val mono" style="color: var(--danger);">{{ summary.incorrect_count }} / {{ summary.unanswered_count }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Question-by-Question Evaluation Breakdown (Safe Post-Submission) -->
+    <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <h3 style="font-size: 1.25rem;">
+            <i class="fa-solid fa-list-check" style="color: var(--primary); margin-right: 0.45rem;"></i> Question-by-Question Answer Review
+        </h3>
+        <span style="font-size: 0.825rem; color: var(--text-secondary);">Answer key released post-submission</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {% for item in breakdown %}
+        <div class="theme-card" style="padding: 1.35rem 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.9rem;">
+                <div style="display: flex; align-items: baseline; gap: 0.6rem;">
+                    <span class="mono" style="font-weight: 700; color: var(--primary);">Q{{ item.number }}.</span>
+                    <div style="font-weight: 600; color: var(--text-main);">{{ item.question_text }}</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
+                    <span class="mono badge-pill {% if item.state == 'correct' %}badge-success{% elif item.state == 'incorrect' %}badge-danger{% else %}badge-neutral{% endif %}">
+                        {{ item.marks_obtained }} / {{ item.marks }} Marks
+                    </span>
+                </div>
+            </div>
+
+            <div class="two-col-grid" style="gap: 0.6rem;">
+                {% set labels = ['A', 'B', 'C', 'D'] %}
+                {% for opt in item.options %}
+                    {% set is_selected = (item.selected_option_id == opt.option_id) %}
+                    {% set is_right = (opt.is_correct == 1) %}
+                    <div style="display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid {% if is_right %}var(--primary-border){% elif is_selected and not is_right %}rgba(185, 28, 28, 0.4){% else %}var(--card-border){% endif %}; background: {% if is_right %}var(--success-bg){% elif is_selected and not is_right %}var(--danger-bg){% else %}var(--bg-primary){% endif %};">
+                        <span style="width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: {% if is_right %}var(--success){% elif is_selected and not is_right %}var(--danger){% else %}var(--navbar-border){% endif %}; color: {% if is_right or is_selected %}#FAF8F4{% else %}var(--text-secondary){% endif %};">
+                            {{ labels[loop.index0] if loop.index0 < 4 else loop.index }}
+                        </span>
+                        <span style="font-size: 0.875rem; flex: 1; font-weight: {% if is_right or is_selected %}600{% else %}400{% endif %};">
+                            {{ opt.option_text }}
+                        </span>
+                        {% if is_right and is_selected %}
+                            <span style="font-size: 0.75rem; color: var(--success); font-weight: 600;"><i class="fa-solid fa-check"></i> Your Answer (Correct)</span>
+                        {% elif is_right %}
+                            <span style="font-size: 0.75rem; color: var(--success); font-weight: 600;"><i class="fa-solid fa-check"></i> Correct Answer</span>
+                        {% elif is_selected %}
+                            <span style="font-size: 0.75rem; color: var(--danger); font-weight: 600;"><i class="fa-solid fa-xmark"></i> Your Choice</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

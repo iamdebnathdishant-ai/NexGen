@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Users | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}User Management (Students &amp; Faculty){% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; margin-bottom: 0.25rem;">Student &amp; Faculty User Management</h1>
+            <p style="color: var(--text-secondary); font-size: 0.925rem;">
+                Manage enrolled students, provision faculty teacher accounts, and control role permissions.
+            </p>
+        </div>
+    </div>
+
+    <div class="admin-users-grid">
+        <!-- Left: User Roster & Filters -->
+        <div class="theme-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.9rem;">
+                <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+                    <a href="{{ url_for('admin.manage_users', role='all', q=search_q) }}" class="btn btn-sm {% if role_filter == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">
+                        All ({{ role_counts.all|default(0) }})
+                    </a>
+                    <a href="{{ url_for('admin.manage_users', role='student', q=search_q) }}" class="btn btn-sm {% if role_filter == 'student' %}btn-primary{% else %}btn-secondary{% endif %}">
+                        Students ({{ role_counts.student|default(0) }})
+                    </a>
+                    <a href="{{ url_for('admin.manage_users', role='teacher', q=search_q) }}" class="btn btn-sm {% if role_filter == 'teacher' %}btn-primary{% else %}btn-secondary{% endif %}">
+                        Teachers ({{ role_counts.teacher|default(0) }})
+                    </a>
+                    <a href="{{ url_for('admin.manage_users', role='admin', q=search_q) }}" class="btn btn-sm {% if role_filter == 'admin' %}btn-primary{% else %}btn-secondary{% endif %}">
+                        Admins ({{ role_counts.admin|default(0) }})
+                    </a>
+                </div>
+
+                <form action="{{ url_for('admin.manage_users') }}" method="GET" class="filter-bar">
+                    <input type="hidden" name="role" value="{{ role_filter }}">
+                    <input type="text" name="q" value="{{ search_q }}" placeholder="Search users..." class="form-input filter-search" style="padding: 0.4rem 0.7rem;">
+                    <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+                </form>
+            </div>
+
+            {% if users_list %}
+                <div style="overflow-x: auto;">
+                    <table class="academic-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Activity</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users_list %}
+                            <tr>
+                                <td>
+                                    <div style="font-weight: 600;">{{ u.full_name }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">@{{ u.username }} &bull; {{ u.email }}</div>
+                                </td>
+                                <td>
+                                    <form action="{{ url_for('admin.update_user_role', user_id=u.user_id) }}" method="POST" style="display: inline-flex; gap: 0.35rem; align-items: center;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="role" class="form-input" style="padding: 0.25rem 0.5rem; font-size: 0.78rem; width: auto;" {% if u.user_id == session.get('user_id') %}disabled{% endif %}>
+                                            <option value="student" {% if u.role == 'student' %}selected{% endif %}>Student</option>
+                                            <option value="teacher" {% if u.role == 'teacher' %}selected{% endif %}>Teacher</option>
+                                            <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+                                        </select>
+                                        {% if u.user_id != session.get('user_id') %}
+                                            <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.55rem;" title="Update Role">
+                                                <i class="fa-solid fa-check"></i>
+                                            </button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                                <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                                    {% if u.role == 'teacher' %}
+                                        {{ u.authored_exams }} Papers
+                                    {% elif u.role == 'student' %}
+                                        {{ u.student_attempts }} Attempts
+                                    {% else %}
+                                        System Admin
+                                    {% endif %}
+                                </td>
+                                <td style="text-align: right;">
+                                    {% if u.user_id != session.get('user_id') %}
+                                        <form action="{{ url_for('admin.delete_user', user_id=u.user_id) }}" method="POST" onsubmit="return confirm('Remove user {{ u.username }}?');" style="display: inline;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-danger-outline btn-sm" title="Delete User">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge-pill badge-primary">You</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <p>No user accounts found.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Right: Provision New Teacher / Student Account -->
+        <div class="theme-card">
+            <h3 style="font-size: 1.15rem; margin-bottom: 0.35rem;">
+                <i class="fa-solid fa-user-plus" style="color: var(--primary); margin-right: 0.4rem;"></i> Add New Account
+            </h3>
+            <p style="font-size: 0.825rem; color: var(--text-secondary); margin-bottom: 1.25rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--navbar-border);">
+                Create a verified Faculty Teacher, Student, or Administrator account.
+            </p>
+
+            <form action="{{ url_for('admin.create_user') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="full_name" required placeholder="e.g. Prof. Meera Nair" class="form-input">
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="username" required placeholder="e.g. prof_meera" class="form-input">
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" required placeholder="e.g. meera@college.edu" class="form-input">
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label">Account Role</label>
+                    <select name="role" required class="form-input">
+                        <option value="teacher" selected>Teacher / Faculty</option>
+                        <option value="student">Student Candidate</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom: 1.35rem;">
+                    <label class="form-label">Initial Password</label>
+                    <input type="password" name="password" required placeholder="Minimum 6 characters" class="form-input">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fa-solid fa-user-check"></i> Provision Account
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

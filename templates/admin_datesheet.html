@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Exam Date Sheet Manager | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Examination Date Sheet &amp; Scheduling{% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; margin-bottom: 0.25rem;">Date Sheet &amp; Examination Scheduling</h1>
+            <p style="color: var(--text-secondary); font-size: 0.925rem;">
+                Assign examination windows for approved papers and explicitly publish them to the official student date sheet.
+            </p>
+        </div>
+        <a href="{{ url_for('admin.review_papers', status='pending') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-stamp"></i> Review Pending Papers
+        </a>
+    </div>
+
+    <!-- Approved Examinations Scheduling Table -->
+    <div class="theme-card" style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.85rem; flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+                <h3 style="font-size: 1.2rem;">
+                    <i class="fa-solid fa-calendar-plus" style="color: var(--primary); margin-right: 0.45rem;"></i> Approved Examinations Available for Scheduling
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Step 1: Save Start &amp; End Date/Time. Step 2: Click Publish to release on the Date Sheet.</p>
+            </div>
+            <span class="badge-pill badge-primary">{{ approved_exams|length }} Approved</span>
+        </div>
+
+        {% if approved_exams %}
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for exam in approved_exams %}
+                <div style="background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 1.25rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem;">
+                                <span class="badge-pill badge-primary mono">{{ exam.subject_code|default('CSE') }}</span>
+                                {% if exam.is_datesheet_published %}
+                                    <span class="badge-pill badge-success"><i class="fa-solid fa-bullhorn"></i> Published to Students</span>
+                                {% else %}
+                                    <span class="badge-pill badge-neutral">Not Published Yet</span>
+                                {% endif %}
+                            </div>
+                            <h4 style="font-size: 1.08rem;">{{ exam.exam_title }}</h4>
+                            <div style="font-size: 0.825rem; color: var(--text-secondary);">
+                                {{ exam.subject_name }} &bull; Author: {{ exam.teacher_name|default('Faculty') }} &bull; {{ exam.question_count }} MCQs &bull; {{ exam.total_marks }} Marks
+                            </div>
+                        </div>
+
+                        <form action="{{ url_for('admin.toggle_publish_datesheet', exam_id=exam.exam_id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% if exam.is_datesheet_published %}
+                                <button type="submit" class="btn btn-danger-outline btn-sm">
+                                    <i class="fa-solid fa-eye-slash"></i> Unpublish from Date Sheet
+                                </button>
+                            {% else %}
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="fa-solid fa-bullhorn"></i> Publish to Date Sheet
+                                </button>
+                            {% endif %}
+                        </form>
+                    </div>
+
+                    <!-- Schedule Form -->
+                    <form action="{{ url_for('admin.schedule_exam', exam_id=exam.exam_id) }}" method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem; align-items: end; padding-top: 0.9rem; border-top: 1px solid var(--navbar-border);">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            <label class="form-label" style="font-size: 0.78rem;">Start Date &amp; Time</label>
+                            <input type="datetime-local" name="start_time" required value="{{ exam.start_time.strftime('%Y-%m-%dT%H:%M') if exam.start_time else '' }}" class="form-input">
+                        </div>
+                        <div>
+                            <label class="form-label" style="font-size: 0.78rem;">End Date &amp; Time</label>
+                            <input type="datetime-local" name="end_time" required value="{{ exam.end_time.strftime('%Y-%m-%dT%H:%M') if exam.end_time else '' }}" class="form-input">
+                        </div>
+                        <div>
+                            <label class="form-label" style="font-size: 0.78rem;">Duration (min)</label>
+                            <input type="number" name="duration_minutes" min="5" max="360" required value="{{ exam.duration_minutes }}" class="form-input">
+                        </div>
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Schedule
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                <i class="fa-regular fa-calendar" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <p>No approved examinations available yet. Approve submitted teacher question papers first.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Official Published Date Sheet Preview -->
+    <div class="theme-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.85rem;">
+            <div>
+                <h3 style="font-size: 1.2rem;">
+                    <i class="fa-solid fa-table-list" style="color: var(--accent); margin-right: 0.45rem;"></i> Official Published Date Sheet Preview
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Examinations currently visible on the Student Date Sheet</p>
+            </div>
+            <button onclick="window.print()" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-print"></i> Print Date Sheet
+            </button>
+        </div>
+
+        {% if published_exams %}
+            <div style="overflow-x: auto;">
+                <table class="academic-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject &amp; Examination</th>
+                            <th>Date</th>
+                            <th>Time Window</th>
+                            <th>Duration</th>
+                            <th>Total Marks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pe in published_exams %}
+                        <tr>
+                            <td class="mono" style="font-weight: 600; color: var(--primary);">{{ pe.subject_code }}</td>
+                            <td>
+                                <div style="font-weight: 600;">{{ pe.exam_title }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ pe.subject_name }}</div>
+                            </td>
+                            <td>{{ pe.start_time.strftime('%d %b %Y') if pe.start_time else 'TBA' }}</td>
+                            <td class="mono" style="font-size: 0.825rem;">
+                                {% if pe.start_time and pe.end_time %}
+                                    {{ pe.start_time.strftime('%I:%M %p') }} &ndash; {{ pe.end_time.strftime('%I:%M %p') }}
+                                {% else %}
+                                    TBA
+                                {% endif %}
+                            </td>
+                            <td>{{ pe.duration_minutes }} mins</td>
+                            <td class="mono"><strong>{{ pe.total_marks }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                <p>No examinations have been published to the official Date Sheet yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

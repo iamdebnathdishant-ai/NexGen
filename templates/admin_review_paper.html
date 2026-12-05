@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Inspect Question Paper | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Inspect Question Paper{% endblock %}
+
+{% block content %}
+<div style="max-width: 1040px; margin: 0 auto;">
+    <!-- Top Actions -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+        <a href="{{ url_for('admin.review_papers') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back to Review Queue
+        </a>
+        <div style="display: flex; gap: 0.65rem; align-items: center;">
+            {% if paper.status == 'pending' %}
+                <span class="badge-pill badge-warning"><i class="fa-solid fa-hourglass-half"></i> Pending Admin Review</span>
+            {% elif paper.status == 'approved' %}
+                <span class="badge-pill badge-success"><i class="fa-solid fa-circle-check"></i> Approved</span>
+            {% elif paper.status == 'rejected' %}
+                <span class="badge-pill badge-danger"><i class="fa-solid fa-circle-xmark"></i> Rejected (Revision Requested)</span>
+            {% else %}
+                <span class="badge-pill badge-neutral">{{ paper.status|capitalize }}</span>
+            {% endif %}
+
+            {% if paper.is_datesheet_published %}
+                <span class="badge-pill badge-primary">Published on Date Sheet</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Paper Summary & Decision Card -->
+    <div class="theme-card" style="margin-bottom: 1.75rem;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.25rem;">
+            <div>
+                <span class="badge-pill badge-primary" style="margin-bottom: 0.5rem;">
+                    {{ paper.subject_code|default('CSE') }} &bull; {{ paper.subject_name }}
+                </span>
+                <h2 style="font-size: 1.6rem; margin-bottom: 0.35rem;">{{ paper.exam_title }}</h2>
+                <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                    Submitted by <strong>{{ paper.teacher_name|default('Faculty') }}</strong> (@{{ paper.teacher_username }})
+                    {% if paper.reviewed_by_name %} &bull; Last reviewed by <strong>{{ paper.reviewed_by_name }}</strong>{% endif %}
+                </p>
+                <p style="font-size: 0.875rem; color: var(--text-muted); max-width: 660px;">
+                    <strong>Instructions:</strong> {{ paper.instructions|default('Standard examination rules apply.') }}
+                </p>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 1.25rem; background: var(--bg-primary); border: 1px solid var(--card-border); padding: 0.85rem 1.25rem; border-radius: var(--radius-sm); text-align: center;">
+                <div>
+                    <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Duration</div>
+                    <div class="mono" style="font-size: 1.25rem; font-weight: 700;">{{ paper.duration_minutes }}m</div>
+                </div>
+                <div style="border-left: 1px solid var(--navbar-border); padding-left: 1.25rem;">
+                    <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">MCQs</div>
+                    <div class="mono" style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">{{ questions|length }}</div>
+                </div>
+                <div style="border-left: 1px solid var(--navbar-border); padding-left: 1.25rem;">
+                    <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Total Marks</div>
+                    <div class="mono" style="font-size: 1.25rem; font-weight: 700; color: var(--accent);">{{ paper.total_marks }}</div>
+                </div>
+            </div>
+        </div>
+
+        {% if paper.admin_feedback %}
+            <div style="margin-bottom: 1.25rem; padding: 0.9rem 1.15rem; background: var(--danger-bg); border-left: 3px solid var(--danger); border-radius: 4px; color: var(--danger); font-size: 0.875rem;">
+                <strong>Previous Rejection Feedback:</strong> {{ paper.admin_feedback }}
+            </div>
+        {% endif %}
+
+        <!-- Admin Decision Controls -->
+        <div class="two-col-grid" style="border-top: 1px solid var(--navbar-border); padding-top: 1.35rem; align-items: start;">
+            <!-- Approve Action -->
+            <div style="background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 1.15rem;">
+                <h4 style="font-size: 1rem; margin-bottom: 0.35rem;">Approve Question Paper</h4>
+                <p style="font-size: 0.825rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                    Approving verifies the questions and answer keys. Date Sheet scheduling &amp; publication remain a separate step.
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+                    <form action="{{ url_for('admin.approve_paper', exam_id=paper.exam_id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary btn-sm" {% if questions|length == 0 %}disabled{% endif %}>
+                            <i class="fa-solid fa-check"></i> Approve Paper
+                        </button>
+                    </form>
+                    {% if paper.status == 'approved' %}
+                        <a href="{{ url_for('admin.datesheet') }}" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-calendar-days"></i> Go to Date Sheet Scheduling
+                        </a>
+                    {% endif %}
+                    {% if attempts_count == 0 %}
+                        <form action="{{ url_for('admin.delete_exam', exam_id=paper.exam_id) }}" method="POST" onsubmit="return confirm('Permanently delete this examination and its questions?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger-outline btn-sm">
+                                <i class="fa-solid fa-trash-can"></i> Delete Exam
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Reject with Feedback Form -->
+            <div style="background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 1.15rem;">
+                <h4 style="font-size: 1rem; margin-bottom: 0.35rem;">Reject / Request Corrections</h4>
+                <form action="{{ url_for('admin.reject_paper', exam_id=paper.exam_id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div style="margin-bottom: 0.75rem;">
+                        <textarea name="admin_feedback" required rows="2" placeholder="Specify required corrections or reason for rejection (sent directly to teacher)..." class="form-input"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger-outline btn-sm">
+                        <i class="fa-solid fa-rotate-left"></i> Reject &amp; Send Feedback to Teacher
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Questions Inspection List -->
+    <h3 style="font-size: 1.2rem; margin-bottom: 1rem;">
+        <i class="fa-solid fa-list-check" style="color: var(--primary); margin-right: 0.4rem;"></i> Question Paper Contents ({{ questions|length }} Questions)
+    </h3>
+
+    {% if questions %}
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+            {% for q in questions %}
+            <div class="theme-card" style="padding: 1.35rem 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 0.9rem; gap: 0.75rem;">
+                    <div style="display: flex; align-items: baseline; gap: 0.6rem;">
+                        <span class="mono" style="font-weight: 700; color: var(--primary);">Q{{ loop.index }}.</span>
+                        <div style="font-weight: 600; color: var(--text-main);">{{ q.question_text }}</div>
+                    </div>
+                    <span class="badge-pill badge-neutral mono" style="flex-shrink: 0;">{{ q.marks }} Marks</span>
+                </div>
+
+                <div class="two-col-grid" style="gap: 0.6rem;">
+                    {% set opt_labels = ['A', 'B', 'C', 'D'] %}
+                    {% for opt in q.options %}
+                    <div style="display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid {% if opt.is_correct %}var(--primary-border){% else %}var(--card-border){% endif %}; background: {% if opt.is_correct %}var(--success-bg){% else %}var(--bg-primary){% endif %};">
+                        <span style="width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: {% if opt.is_correct %}var(--success){% else %}var(--navbar-border){% endif %}; color: {% if opt.is_correct %}#FAF8F4{% else %}var(--text-secondary){% endif %};">
+                            {{ opt_labels[loop.index0] if loop.index0 < 4 else loop.index }}
+                        </span>
+                        <span style="font-size: 0.875rem; flex: 1; font-weight: {% if opt.is_correct %}600{% else %}400{% endif %};">{{ opt.option_text }}</span>
+                        {% if opt.is_correct %}
+                            <span style="font-size: 0.75rem; color: var(--success); font-weight: 600;">
+                                <i class="fa-solid fa-check"></i> Correct Key
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="theme-card" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+            <p>This paper does not contain any questions yet.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

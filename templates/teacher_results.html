@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Results Monitor | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Student Performance &amp; Results{% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; margin-bottom: 0.25rem;">Student Performance &amp; Exam Results</h1>
+            <p style="color: var(--text-secondary); font-size: 0.925rem;">
+                Monitor candidate scores and pass rates for examinations authored by you.
+            </p>
+        </div>
+        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back to Console
+        </a>
+    </div>
+
+    <!-- Per-Exam Summary Cards -->
+    {% if exam_summaries %}
+    <div class="theme-card" style="margin-bottom: 1.75rem;">
+        <h3 style="font-size: 1.15rem; margin-bottom: 1rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.75rem;">
+            <i class="fa-solid fa-chart-simple" style="color: var(--primary); margin-right: 0.45rem;"></i> Performance Summary by Examination
+        </h3>
+        <div style="overflow-x: auto;">
+            <table class="academic-table">
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Examination</th>
+                        <th>Evaluated Candidates</th>
+                        <th>Pass Rate</th>
+                        <th>Average Score %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in exam_summaries %}
+                    <tr>
+                        <td class="mono" style="font-weight: 600; color: var(--primary);">{{ s.subject_code|default('CSE') }}</td>
+                        <td style="font-weight: 600;">{{ s.exam_title }}</td>
+                        <td class="mono">{{ s.attempts_count }}</td>
+                        <td class="mono">
+                            {% if s.attempts_count > 0 %}
+                                {{ ((s.pass_count / s.attempts_count) * 100)|round(1) }}% ({{ s.pass_count }}/{{ s.attempts_count }})
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+                        <td class="mono">
+                            {% if s.avg_percentage is not none %}
+                                <strong>{{ "%.1f"|format(s.avg_percentage) }}%</strong>
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Filter Bar -->
+    <div class="theme-card" style="padding: 1.15rem 1.5rem; margin-bottom: 1.5rem;">
+        <form action="{{ url_for('teacher.student_results') }}" method="GET" class="filter-bar">
+            <select name="exam_id" class="form-input filter-select">
+                <option value="all" {% if exam_filter == 'all' %}selected{% endif %}>All My Examinations</option>
+                {% for ex in my_exams %}
+                    <option value="{{ ex.exam_id }}" {% if exam_filter == ex.exam_id|string %}selected{% endif %}>{{ ex.exam_title }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="q" value="{{ search_q }}" placeholder="Search student name or username..." class="form-input filter-search">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filter</button>
+            {% if exam_filter != 'all' or search_q %}
+                <a href="{{ url_for('teacher.student_results') }}" class="btn btn-outline btn-sm">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Student Results Table -->
+    <div class="theme-card">
+        {% if results_rows %}
+            <div style="overflow-x: auto;">
+                <table class="academic-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Examination</th>
+                            <th>Score</th>
+                            <th>Percentage</th>
+                            <th>Status</th>
+                            <th>Submitted On</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in results_rows %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 600;">{{ row.student_name }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">@{{ row.student_username }}</div>
+                            </td>
+                            <td>
+                                <span class="mono" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">{{ row.subject_code|default('CSE') }}</span>
+                                <div style="font-weight: 500;">{{ row.exam_title }}</div>
+                            </td>
+                            <td class="mono"><strong>{{ row.obtained_marks }}</strong> / {{ row.total_marks }}</td>
+                            <td class="mono"><strong>{{ row.percentage }}%</strong></td>
+                            <td>
+                                {% if row.result_status == 'pass' %}
+                                    <span class="badge-pill badge-success">PASSED</span>
+                                {% else %}
+                                    <span class="badge-pill badge-danger">FAILED</span>
+                                {% endif %}
+                            </td>
+                            <td style="font-size: 0.825rem; color: var(--text-secondary);">
+                                {{ row.generated_at.strftime('%d %b %Y, %I:%M %p') if row.generated_at else '—' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                <i class="fa-regular fa-chart-bar" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <p>No student results recorded yet for your examinations.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

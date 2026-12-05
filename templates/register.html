@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Registration | NexGen – Online Examination Platform{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-split-card">
+        <!-- Left Onboarding Panel -->
+        <div class="auth-aside">
+            <div>
+                <div style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #D9B478; margin-bottom: 1rem;">
+                    <i class="fa-solid fa-user-graduate"></i> Candidate Enrollment
+                </div>
+                <h2 style="font-size: 1.85rem; margin-bottom: 0.75rem;">Student Registration</h2>
+                <p style="font-size: 0.9rem; line-height: 1.6;">
+                    Register your candidate account to view published examination date sheets, attempt timed online tests, and track your academic performance.
+                </p>
+
+                <ul class="auth-checklist">
+                    <li>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Unique username (3&ndash;30 alphanumeric/underscore characters).</span>
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Valid institutional or personal email address.</span>
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Password must be at least 6 characters long (encrypted securely).</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="auth-aside-footer">
+                Faculty &amp; Admin accounts are provisioned directly by the System Administrator.
+            </div>
+        </div>
+
+        <!-- Right Registration Form -->
+        <div class="auth-form-panel">
+            <div style="margin-bottom: 1.6rem;">
+                <h2 style="font-size: 1.55rem; margin-bottom: 0.3rem;">Create Student Account</h2>
+                <p style="font-size: 0.875rem; color: var(--text-secondary);">
+                    Complete the candidate registration form below
+                </p>
+            </div>
+
+            <form action="{{ url_for('auth.register') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div style="margin-bottom: 1.1rem;">
+                    <label class="form-label" for="reg-fullname">Full Name</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-regular fa-user"></i>
+                        <input id="reg-fullname" type="text" name="full_name" required value="{{ full_name|default('') }}" placeholder="e.g. Rahul Sharma" class="form-input">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.1rem;">
+                    <label class="form-label" for="reg-username">Username (Unique)</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-at"></i>
+                        <input id="reg-username" type="text" name="username" required value="{{ username|default('') }}" placeholder="e.g. rahul_cse" class="form-input">
+                    </div>
+                    <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">
+                        3&ndash;30 characters (letters, numbers, underscores).
+                    </span>
+                </div>
+
+                <div style="margin-bottom: 1.1rem;">
+                    <label class="form-label" for="reg-email">Email Address</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input id="reg-email" type="email" name="email" required value="{{ email|default('') }}" placeholder="e.g. rahul@college.edu" class="form-input">
+                    </div>
+                </div>
+
+                <div class="two-col-grid" style="gap: 0.9rem; margin-bottom: 1.6rem;">
+                    <div>
+                        <label class="form-label" for="reg-password">Password</label>
+                        <div class="input-icon-wrap">
+                            <i class="fa-solid fa-key"></i>
+                            <input id="reg-password" type="password" name="password" required placeholder="Min 6 characters" class="form-input">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="reg-confirm">Confirm Password</label>
+                        <div class="input-icon-wrap">
+                            <i class="fa-solid fa-lock"></i>
+                            <input id="reg-confirm" type="password" name="confirm_password" required placeholder="Repeat password" class="form-input">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">
+                    <i class="fa-solid fa-user-check"></i> Complete Registration
+                </button>
+            </form>
+
+            <div style="margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid var(--navbar-border); text-align: center; font-size: 0.85rem; color: var(--text-secondary);">
+                Already registered? <a href="{{ url_for('auth.login') }}" style="color: var(--primary); font-weight: 600;">Sign in to your account</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

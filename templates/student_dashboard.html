@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Dashboard | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Student Portal{% endblock %}
+
+{% block content %}
+<div>
+    <!-- Dashboard Header -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+                <h1 style="font-size: 1.9rem;">Student Examination Portal</h1>
+                <span class="badge-pill badge-primary">
+                    <i class="fa-solid fa-user-graduate"></i> Candidate Portal
+                </span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Welcome back, <strong>{{ session.get('full_name') }}</strong> (@{{ session.get('username') }}) &bull; {{ college_name }}
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <a href="{{ url_for('student.datesheet') }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-calendar-days"></i> Official Date Sheet
+            </a>
+            <a href="{{ url_for('student.profile') }}" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-user-gear"></i> My Profile
+            </a>
+        </div>
+    </div>
+
+    <!-- Live Performance Metric Cards (100% MySQL-driven) -->
+    <div class="stats-grid-4">
+        <div class="stat-box">
+            <div class="stat-header">
+                <span class="stat-label" style="margin-bottom: 0;">Published Exams</span>
+                <div class="stat-icon">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                </div>
+            </div>
+            <div class="stat-val">{{ stats.total_available|default(0) }}</div>
+            <div class="stat-meta">
+                {{ stats.active_exams|default(0) }} Live &bull; {{ stats.upcoming_exams|default(0) }} Upcoming
+            </div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-header">
+                <span class="stat-label" style="margin-bottom: 0;">Completed Exams</span>
+                <div class="stat-icon" style="background: var(--accent-soft); color: var(--accent);">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+            <div class="stat-val">{{ stats.completed_exams|default(0) }}</div>
+            <div class="stat-meta" style="color: var(--accent);">
+                {{ stats.total_attempts|default(0) }} Total Attempts
+            </div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-header">
+                <span class="stat-label" style="margin-bottom: 0;">Assessments Passed</span>
+                <div class="stat-icon" style="background: var(--success-bg); color: var(--success);">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+            </div>
+            <div class="stat-val">{{ stats.passed_exams|default(0) }}</div>
+            <div class="stat-meta" style="color: var(--success);">
+                Pass Threshold: 40%
+            </div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-header">
+                <span class="stat-label" style="margin-bottom: 0;">Average Score</span>
+                <div class="stat-icon">
+                    <i class="fa-solid fa-percent"></i>
+                </div>
+            </div>
+            <div class="stat-val">{{ stats.avg_percentage|default(0.0) }}%</div>
+            <div class="stat-meta">
+                Overall Performance
+            </div>
+        </div>
+    </div>
+
+    <!-- Approved & Published Examinations Section -->
+    <div class="theme-card" id="available" style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.9rem;">
+            <div>
+                <h3 style="font-size: 1.2rem;">
+                    <i class="fa-solid fa-clipboard-list" style="color: var(--primary); margin-right: 0.45rem;"></i> Scheduled &amp; Approved Examinations
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Only examinations approved by Administration and released on the Official Date Sheet appear here.</p>
+            </div>
+            <a href="{{ url_for('student.datesheet') }}" class="btn btn-outline btn-sm">
+                View Full Date Sheet <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+
+        {% if available_exams %}
+            <div class="exams-card-grid">
+                {% for exam in available_exams %}
+                <div style="background: var(--bg-primary); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 1.35rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; gap: 0.5rem;">
+                            <span class="badge-pill badge-primary mono">
+                                {{ exam.subject_code|default('CSE') }}
+                            </span>
+                            {% if exam.portal_state == 'completed' %}
+                                <span class="badge-pill badge-success">Completed</span>
+                            {% elif exam.portal_state in ['active', 'in_progress'] %}
+                                <span class="badge-pill badge-primary">Live Now</span>
+                            {% elif exam.portal_state == 'upcoming' %}
+                                <span class="badge-pill badge-warning">Upcoming</span>
+                            {% else %}
+                                <span class="badge-pill badge-neutral">Window Closed</span>
+                            {% endif %}
+                        </div>
+
+                        <h4 style="font-size: 1.08rem; margin-bottom: 0.3rem; color: var(--text-main);">{{ exam.exam_title }}</h4>
+                        <div style="font-size: 0.84rem; color: var(--accent); font-weight: 500; margin-bottom: 0.75rem;">
+                            {{ exam.subject_name }}
+                        </div>
+
+                        <div style="font-size: 0.785rem; color: var(--text-secondary); margin-bottom: 0.75rem; line-height: 1.5;">
+                            {% if exam.start_time and exam.end_time %}
+                                <div><i class="fa-regular fa-calendar"></i> {{ exam.start_time.strftime('%d %b %Y') }}</div>
+                                <div><i class="fa-regular fa-clock"></i> {{ exam.start_time.strftime('%I:%M %p') }} &ndash; {{ exam.end_time.strftime('%I:%M %p') }}</div>
+                            {% else %}
+                                <div><i class="fa-regular fa-clock"></i> Flexible Schedule</div>
+                            {% endif %}
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1.15rem; border-top: 1px solid var(--navbar-border); border-bottom: 1px solid var(--navbar-border); padding: 0.55rem 0;">
+                            <div>Duration: <strong class="mono" style="color: var(--text-main);">{{ exam.duration_minutes }}m</strong></div>
+                            <div>Marks: <strong class="mono" style="color: var(--text-main);">{{ exam.total_marks }}</strong></div>
+                            <div>MCQs: <strong style="color: var(--text-main);">{{ exam.question_count }}</strong></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        {% if exam.portal_state == 'completed' %}
+                            <a href="{{ url_for('results.view_result', attempt_id=exam.my_attempt_id) }}" class="btn btn-secondary btn-sm" style="width: 100%;">
+                                <i class="fa-solid fa-receipt"></i> View Result Breakdown
+                            </a>
+                        {% elif exam.portal_state == 'in_progress' %}
+                            <a href="{{ url_for('exams.take_exam', exam_id=exam.exam_id) }}" class="btn btn-primary btn-sm" style="width: 100%;">
+                                <i class="fa-solid fa-rotate-right"></i> Resume Examination
+                            </a>
+                        {% elif exam.portal_state == 'active' %}
+                            <a href="{{ url_for('exams.instructions', exam_id=exam.exam_id) }}" class="btn btn-primary btn-sm" style="width: 100%;">
+                                <i class="fa-solid fa-play"></i> Start Examination
+                            </a>
+                        {% elif exam.portal_state == 'upcoming' %}
+                            <button disabled class="btn btn-secondary btn-sm" style="width: 100%; opacity: 0.65; cursor: not-allowed;">
+                                <i class="fa-solid fa-hourglass-start"></i> Opens {{ exam.start_time.strftime('%d %b, %I:%M %p') }}
+                            </button>
+                        {% else %}
+                            <button disabled class="btn btn-outline btn-sm" style="width: 100%; opacity: 0.65; cursor: not-allowed;">
+                                <i class="fa-solid fa-lock"></i> Examination Window Closed
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+                <i class="fa-solid fa-calendar-xmark" style="font-size: 2rem; margin-bottom: 0.6rem;"></i>
+                <h4 style="color: var(--text-main); margin-bottom: 0.3rem;">No Published Examinations Yet</h4>
+                <p style="font-size: 0.9rem;">Examinations will appear here once approved by Admin and published on the Date Sheet.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Completed Examinations & Report History -->
+    <div class="theme-card" id="history">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--navbar-border); padding-bottom: 0.9rem;">
+            <div>
+                <h3 style="font-size: 1.2rem;">
+                    <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent); margin-right: 0.45rem;"></i> Examination History &amp; Results
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Your submitted examination attempts and evaluated report cards</p>
+            </div>
+            <span class="badge-pill badge-neutral">{{ my_results|length }} Attempts</span>
+        </div>
+
+        {% if my_results %}
+            <div style="overflow-x: auto;">
+                <table class="academic-table">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Exam Title</th>
+                            <th>Score</th>
+                            <th>Percentage</th>
+                            <th>Result Status</th>
+                            <th>Attempt State</th>
+                            <th style="text-align: right;">Report</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in my_results %}
+                        <tr>
+                            <td>
+                                <span class="mono" style="font-weight: 600; color: var(--primary);">{{ r.subject_code|default('CSE') }}</span>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ r.subject_name }}</div>
+                            </td>
+                            <td style="font-weight: 600; color: var(--text-main);">
+                                {{ r.exam_title }}
+                            </td>
+                            <td class="mono">
+                                {% if r.obtained_marks is not none %}
+                                    <strong>{{ r.obtained_marks }}</strong> / {{ r.exam_total_marks }}
+                                {% else %}
+                                    <span style="color: var(--text-muted);">&mdash;</span>
+                                {% endif %}
+                            </td>
+                            <td class="mono">
+                                {% if r.percentage is not none %}
+                                    <strong style="color: var(--primary);">{{ r.percentage }}%</strong>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">&mdash;</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.result_status == 'pass' %}
+                                    <span class="badge-pill badge-success">PASSED</span>
+                                {% elif r.result_status == 'fail' %}
+                                    <span class="badge-pill badge-danger">FAILED</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.status in ['submitted', 'auto_submitted'] %}
+                                    <span style="font-size: 0.8rem; color: var(--text-secondary);">
+                                        <i class="fa-solid fa-check"></i> {{ 'Auto-Submitted' if r.status == 'auto_submitted' else 'Submitted' }}
+                                    </span>
+                                {% else %}
+                                    <span style="font-size: 0.8rem; color: var(--warning);">
+                                        <i class="fa-solid fa-spinner"></i> In Progress
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                {% if r.status in ['submitted', 'auto_submitted'] %}
+                                    <a href="{{ url_for('results.view_result', attempt_id=r.attempt_id) }}" class="btn btn-secondary btn-sm">
+                                        <i class="fa-solid fa-receipt"></i> Result
+                                    </a>
+                                {% else %}
+                                    <a href="{{ url_for('exams.take_exam', exam_id=r.exam_id) }}" class="btn btn-primary btn-sm">
+                                        Resume
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+                <i class="fa-solid fa-receipt" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <p>You have not attempted any examinations yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

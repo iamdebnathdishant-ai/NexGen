@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Question Paper Reviews | NexGen – Online Examination Platform{% endblock %}
+
+{% block page_header %}Question Paper Review Center{% endblock %}
+
+{% block content %}
+<div>
+    <!-- Page Header -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; margin-bottom: 0.25rem;">Question Paper Review Center</h1>
+            <p style="color: var(--text-secondary); font-size: 0.925rem;">
+                Inspect teacher-submitted question papers, approve verified sets, or reject with revision feedback.
+            </p>
+        </div>
+        <a href="{{ url_for('admin.datesheet') }}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-calendar-days"></i> Manage Date Sheet
+        </a>
+    </div>
+
+    <!-- Filter Tabs & Search -->
+    <div class="theme-card" style="padding: 1.15rem 1.5rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                <a href="{{ url_for('admin.review_papers', status='all', q=search_q) }}" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">
+                    All ({{ counts.all|default(0) }})
+                </a>
+                <a href="{{ url_for('admin.review_papers', status='pending', q=search_q) }}" class="btn btn-sm {% if status_filter == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">
+                    Pending Review ({{ counts.pending|default(0) }})
+                </a>
+                <a href="{{ url_for('admin.review_papers', status='approved', q=search_q) }}" class="btn btn-sm {% if status_filter == 'approved' %}btn-primary{% else %}btn-secondary{% endif %}">
+                    Approved ({{ counts.approved|default(0) }})
+                </a>
+                <a href="{{ url_for('admin.review_papers', status='rejected', q=search_q) }}" class="btn btn-sm {% if status_filter == 'rejected' %}btn-primary{% else %}btn-secondary{% endif %}">
+                    Rejected ({{ counts.rejected|default(0) }})
+                </a>
+                <a href="{{ url_for('admin.review_papers', status='draft', q=search_q) }}" class="btn btn-sm {% if status_filter == 'draft' %}btn-primary{% else %}btn-secondary{% endif %}">
+                    Drafts ({{ counts.draft|default(0) }})
+                </a>
+            </div>
+
+            <form action="{{ url_for('admin.review_papers') }}" method="GET" class="filter-bar">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="text" name="q" value="{{ search_q }}" placeholder="Search title, subject, teacher..." class="form-input filter-search" style="padding: 0.45rem 0.75rem;">
+                <button type="submit" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+                {% if search_q %}
+                    <a href="{{ url_for('admin.review_papers', status=status_filter) }}" class="btn btn-outline btn-sm">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <!-- Papers Table -->
+    <div class="theme-card">
+        {% if papers %}
+            <div style="overflow-x: auto;">
+                <table class="academic-table">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Examination Title</th>
+                            <th>Author</th>
+                            <th>Duration</th>
+                            <th>MCQs / Marks</th>
+                            <th>Approval Status</th>
+                            <th>Date Sheet</th>
+                            <th style="text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in papers %}
+                        <tr>
+                            <td>
+                                <span class="mono" style="font-weight: 600; color: var(--primary);">{{ p.subject_code|default('CSE') }}</span>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ p.subject_name }}</div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--text-main);">{{ p.exam_title }}</div>
+                                {% if p.status == 'rejected' and p.admin_feedback %}
+                                    <div style="font-size: 0.75rem; color: var(--danger); margin-top: 0.25rem;">
+                                        Feedback: {{ p.admin_feedback[:80] }}{% if p.admin_feedback|length > 80 %}...{% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="font-weight: 500;">{{ p.teacher_name|default('Faculty') }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">@{{ p.teacher_username }}</div>
+                            </td>
+                            <td style="color: var(--text-secondary);">{{ p.duration_minutes }} mins</td>
+                            <td class="mono">{{ p.question_count }} / {{ p.total_marks }}</td>
+                            <td>
+                                {% if p.status == 'pending' %}
+                                    <span class="badge-pill badge-warning"><i class="fa-solid fa-clock"></i> Pending Review</span>
+                                {% elif p.status == 'approved' %}
+                                    <span class="badge-pill badge-success"><i class="fa-solid fa-circle-check"></i> Approved</span>
+                                {% elif p.status == 'rejected' %}
+                                    <span class="badge-pill badge-danger"><i class="fa-solid fa-rotate-left"></i> Rejected</span>
+                                {% else %}
+                                    <span class="badge-pill badge-neutral">{{ p.status|capitalize }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if p.is_datesheet_published %}
+                                    <span class="badge-pill badge-primary">Published</span>
+                                {% else %}
+                                    <span class="badge-pill badge-neutral">Not Published</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <a href="{{ url_for('admin.review_paper_detail', exam_id=p.exam_id) }}" class="btn btn-primary btn-sm">
+                                    <i class="fa-solid fa-eye"></i> Inspect Paper
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+                <i class="fa-regular fa-folder-open" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <p>No question papers match the selected filter.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

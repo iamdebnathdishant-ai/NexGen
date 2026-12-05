@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 48" fill="none">
+  <rect x="2" y="4" width="40" height="40" rx="8" fill="#1B4332"/>
+  <path d="M13 13H25L31 19V35C31 35.5523 30.5523 36 30 36H13C12.4477 36 12 35.5523 12 35V14C12 13.4477 12.4477 13 13 13Z" fill="#FAF8F4"/>
+  <path d="M25 13V19H31" fill="#D8D2C5"/>
+  <path d="M16.5 26.5L20 30L27 22.5" stroke="#1B4332" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="16" y="18" width="6.5" height="2" rx="1" fill="#8C6D46"/>
+  <text x="52" y="29" fill="#1C1F1D" font-family="Space Grotesk, Inter, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.5">Nex<tspan fill="#1B4332">Gen</tspan></text>
+  <text x="53" y="40" fill="#525854" font-family="Inter, sans-serif" font-size="8.5" font-weight="600" letter-spacing="0.8">ONLINE EXAMINATION PLATFORM</text>
+</svg>
